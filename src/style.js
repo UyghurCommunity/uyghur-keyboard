@@ -15,8 +15,69 @@ export const alkatipHelperStyles = `.alkatip-basma {
 }`;
 export const keyboardStyles = `
 ${alkatipHelperStyles}
-.ug-keyboard{--ug-bg:#f1f3ef;--ug-key:#fff;--ug-ink:#17362f;--ug-line:#ccd7cf;box-sizing:border-box;width:100%;padding:12px;border:1px solid var(--ug-line);border-radius:16px;background:var(--ug-bg);color:var(--ug-ink);font-family:"ALKATIP Basma",Tahoma,Arial,sans-serif;direction:rtl}
-.ug-keyboard *{box-sizing:border-box}.ug-keyboard__row{display:flex;justify-content:center;gap:6px;margin-block:6px}.ug-keyboard__key{display:inline-flex;align-items:center;justify-content:center;flex:1;min-width:0;min-height:46px;padding:8px 4px;background:var(--ug-key);color:inherit;border:1px solid var(--ug-line);border-radius:8px;font:22px/1.5 "ALKATIP Basma",Tahoma,Arial,sans-serif;cursor:pointer;box-shadow:0 2px 0 #17362f0a}.ug-keyboard__key:hover{background:#e3ede5}.ug-keyboard__key:active{transform:translateY(1px)}.ug-keyboard__key:focus-visible{outline:2px solid #087866;outline-offset:2px}.ug-keyboard__key[data-action]{font-size:14px}.ug-keyboard__key[data-action=space]{flex:4}.ug-keyboard[hidden]{display:none}.ug-keyboard__key:disabled{opacity:.45;cursor:default}
-@media(max-width:420px){.ug-keyboard{padding:8px}.ug-keyboard__row{gap:4px}.ug-keyboard__key{font-size:20px;min-height:42px;padding-inline:2px}}
-@media(prefers-reduced-motion:reduce){.ug-keyboard__key:active{transform:none}}
+.ug-keyboard {
+  --_bg:#f1f3ef; --_key:#fff; --_ink:#17362f; --_line:#ccd7cf; --_hover:#e3ede5; --_focus:#087866;
+  box-sizing:border-box;
+  width:100%;
+  padding:12px;
+  border:1px solid var(--ug-line,var(--_line));
+  border-radius:16px;
+  background:var(--ug-bg,var(--_bg));
+  color:var(--ug-ink,var(--_ink));
+  color-scheme:light;
+  font-family:"ALKATIP Basma",Tahoma,Arial,sans-serif;
+  line-height:1.5;
+}
+.ug-keyboard[dir="ltr"] { direction:ltr; }
+.ug-keyboard[data-theme="dark"] {
+  --_bg:#182722; --_key:#263c33; --_ink:#eef7f2; --_line:#527367; --_hover:#37564a; --_focus:#89e6ca;
+  color-scheme:dark;
+}
+.ug-keyboard * { box-sizing:border-box; }
+.ug-keyboard__row {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:6px;
+  margin-block:6px;
+}
+.ug-keyboard__layout, .ug-keyboard__key {
+  min-width:44px;
+  min-height:44px;
+  border:1px solid var(--ug-line,var(--_line));
+  border-radius:8px;
+  background:var(--ug-key,var(--_key));
+  color:inherit;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.ug-keyboard__layout {
+  max-width:100%;
+  padding:4px 8px;
+  font:16px/1.5 "ALKATIP Basma",Tahoma,Arial,sans-serif;
+}
+.ug-keyboard__key {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:1 0 44px;
+  padding:4px 2px;
+  font:22px/1.5 "ALKATIP Basma",Tahoma,Arial,sans-serif;
+}
+.ug-keyboard__key:hover, .ug-keyboard__key[aria-pressed="true"] { background:var(--ug-hover,var(--_hover)); }
+.ug-keyboard__key:focus-visible, .ug-keyboard__layout:focus-visible {
+  outline:2px solid var(--ug-focus,var(--_focus));
+  outline-offset:1px;
+  z-index:1;
+}
+.ug-keyboard__key[data-action] { font-size:16px; }
+.ug-keyboard__key[data-action="space"] { flex-grow:4; }
+.ug-keyboard[data-compact="true"] { padding:6px; }
+.ug-keyboard[data-compact="true"] .ug-keyboard__row { gap:3px; margin-block:3px; }
+.ug-keyboard[data-compact="true"] .ug-keyboard__key { padding:2px; font-size:18px; }
+.ug-keyboard[hidden] { display:none; }
+@media (max-width:420px) {
+  .ug-keyboard { padding:6px; }
+  .ug-keyboard__row { gap:4px; }
+}
 `;

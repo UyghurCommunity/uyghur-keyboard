@@ -19,7 +19,16 @@
 </div>
 <div class="key-art-bottom"><p>ھەر بىر ھەرپ، بىر ئىمكانىيەت.<small>تۆۋەندە يېزىپ، يورۇقلۇقنىڭ ئىنكاسىنى كۆرۈڭ.</small></p><button class="art-motion-toggle" id="key-motion-toggle" type="button" aria-pressed="true" aria-label="ھەرپلەر ھەرىكىتىنى قوزغىتىش" disabled><span aria-hidden="true">▷</span><span class="motion-toggle-text">ھەرىكەت</span></button></div>
 </figure></section>
-<section class="wrap playground" id="editor" aria-labelledby="editor-title"><div class="section-top"><div><p class="eyebrow">01 / سىناق مەيدانى</p><h2 id="editor-title">بىر جۈملە بىلەن باشلاڭ.</h2></div><p class="muted">تېكىستنى تاللاپ، ھەرپ كىرگۈزۈپ سىناڭ.<br>كورسىرىڭىز تۇرغان ئورۇن ساقلىنىدۇ.</p></div><div class="editor-card"><div class="editor-toolbar"><label class="physical-label"><input id="physical" type="checkbox"><span>فىزىكىلىق كۇنۇپكىلارنى ماسلاشتۇرۇش</span></label><div class="toolbar-actions"><button id="copy" type="button">كۆچۈرۈش</button><button id="clear" type="button">تازىلاش</button></div></div><label class="sr-only" for="message">ئۇيغۇرچە تېكىست</label><textarea id="message" spellcheck="false" rows="4" placeholder="بۇ يەرگە يېزىڭ…">ياخشىمۇسىز، دۇنيا!</textarea><div class="editor-meta"><span id="count">0 ھەرپ</span><span id="status" role="status" aria-live="polite">يېزىشقا تەييار</span></div><div id="keyboard-mount"></div></div><div class="map-note" id="map-note" hidden><strong>بۇ ئىختىيارىي ئاھاڭداش ھەرپ خەرىتىسى.</strong><span>سىستېمىڭىزنىڭ ئەسلى كۇنۇپكا ئورۇنلاشتۇرۇشى ئەمەس.</span><p dir="ltr" lang="en">a → ا · q → ق · x → خ · A → ئا · G → غ · N → ڭ · S → ش · V → ئۆ · W → ئۈ · Y → ې</p><p>سىستېما كۇنۇپكا تېزلەتمىلىرى ۋە باشقا تىل كىرگۈزگۈچلىرىگە ئارىلىشىشمايدۇ.</p></div></section>
+<section class="wrap playground" id="editor" aria-labelledby="editor-title"><div class="section-top"><div><p class="eyebrow">01 / سىناق مەيدانى</p><h2 id="editor-title">بىر جۈملە بىلەن باشلاڭ.</h2></div><p class="muted">تېكىستنى تاللاپ، ھەرپ كىرگۈزۈپ سىناڭ.<br>كورسىرىڭىز تۇرغان ئورۇن ساقلىنىدۇ.</p></div><div class="editor-card"><div class="editor-toolbar"><label class="physical-label"><input id="physical" type="checkbox"><span>فىزىكىلىق كۇنۇپكىلارنى ماسلاشتۇرۇش</span></label><div class="toolbar-actions"><button id="copy" type="button">كۆچۈرۈش</button><button id="clear" type="button">تازىلاش</button></div></div><label class="sr-only" for="message">ئۇيغۇرچە تېكىست</label><textarea id="message" spellcheck="false" rows="4" placeholder="بۇ يەرگە يېزىڭ…">ياخشىمۇسىز، دۇنيا!</textarea><div class="editor-meta"><span id="count">0 ھەرپ</span><span id="status" role="status" aria-live="polite">يېزىشقا تەييار</span></div><fieldset class="keyboard-options" lang="en" dir="ltr">
+  <legend>Keyboard options</legend>
+  <label><input id="auto-hamza" type="checkbox"> Automatic hamza</label>
+  <label><input id="secondary-keys" type="checkbox"> Secondary keys</label>
+  <label><input id="compact" type="checkbox"> Compact mode</label>
+  <label for="theme">Theme</label>
+  <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+</fieldset>
+<div id="keyboard-mount"></div>
+<p class="review-note" lang="en" dir="ltr">New layouts and Uyghur keyboard labels need native-speaker review.</p></div><div class="map-note" id="map-note" hidden><strong>بۇ ئىختىيارىي ئاھاڭداش ھەرپ خەرىتىسى.</strong><span>سىستېمىڭىزنىڭ ئەسلى كۇنۇپكا ئورۇنلاشتۇرۇشى ئەمەس.</span><p dir="ltr" lang="en">a → ا · q → ق · x → خ · A → ئا · G → غ · N → ڭ · S → ش · V → ئۆ · W → ئۈ · Y → ې</p><p>سىستېما كۇنۇپكا تېزلەتمىلىرى ۋە باشقا تىل كىرگۈزگۈچلىرىگە ئارىلىشىشمايدۇ.</p></div></section>
 <section class="wrap section" id="integration"><div class="section-top"><div><p class="eyebrow">02 / تۈرىڭىزگە قوشۇڭ</p><h2>ئاددىي بىر كۆرۈنمە يۈز.</h2></div><p class="muted">كۇنۇپكا تاختىسى سىزنىڭ كىرگۈزۈش رامكىڭىز بىلەن ئىشلەيدۇ.<br>ئېكران ئوقۇغۇچ، كۇنۇپكا تاختىسى ۋە تېگىشنى قوللايدۇ.</p></div><div class="integration-grid"><article class="code-card"><div class="code-heading"><h3 lang="en" dir="ltr">Vanilla JavaScript</h3><button class="copy-example" type="button" data-example="vanilla">كودنى كۆچۈرۈش</button></div><pre dir="ltr"><code id="vanilla">import { createKeyboard } from '@uyghurcommunity/keyboard';
 
 const keyboard = createKeyboard(
@@ -33,10 +42,9 @@ keyboard.destroy();</code></pre></article><article class="code-card"><div class=
 &lt;uyghur-keyboard for="uyghur-text"&gt;
 &lt;/uyghur-keyboard&gt;
 
-&lt;script type="module"&gt;
-  import '@uyghurcommunity/keyboard/element';
+&lt;script type="module" src="./dist/uyghur-keyboard.js"&gt;
 &lt;/script&gt;</code></pre><p class="code-note">npm بولىقىنى قوللايدىغان تۈر قۇرغۇچىدا ئىشلىتىڭ. بۇ سىناق بېتى يەرلىك مودۇلنى يۈكلەيدۇ.</p></article></div></section>
-<section class="wrap section component-demo"><div><p class="eyebrow">03 / تەييار تەركىب</p><h2>HTML بىلەنلا قوشۇڭ.</h2><p class="muted">بۇ مەيدان تور تەركىبى بىلەن ئىشلەيدۇ. ھەر بىر كۇنۇپكا تاختىسى مۇستەقىل باشقۇرۇلىدۇ.</p></div><div class="component-card"><label for="component-text">ئىككىنچى يېزىش مەيدانى</label><input id="component-text" type="text" dir="rtl" value="ئۇيغۇرچە"><uyghur-keyboard for="component-text"></uyghur-keyboard></div></section>
+<section class="wrap section component-demo"><div><p class="eyebrow">03 / تەييار تەركىب</p><h2>HTML بىلەنلا قوشۇڭ.</h2><p class="muted">بۇ مەيدان تور تەركىبى بىلەن ئىشلەيدۇ. ھەر بىر كۇنۇپكا تاختىسى مۇستەقىل باشقۇرۇلىدۇ.</p></div><div class="component-card"><label for="component-text">ئىككىنچى يېزىش مەيدانى</label><input id="component-text" type="text"><uyghur-keyboard for="component-text" lang="en" layout="uly" theme="dark" compact></uyghur-keyboard></div></section>
 </main><footer class="wrap footer"><span>UyghurCommunity · MIT</span><p>ئۇيغۇرچە تۈرلەرگە كىچىك، پايدىلىق قوراللار.</p><a href="https://github.com/UyghurCommunity/uyghur-keyboard/issues">تەكلىپ بېرىش ↗</a></footer><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="demo/demo.js"></script>
 <script type="module" src="demo/motion.js"></script>

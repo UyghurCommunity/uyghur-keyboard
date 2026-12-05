@@ -567,3 +567,37 @@ textarea {
     scroll-behavior:auto;
   }
 }
+
+.keyboard-options {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:0 14px;
+  min-width:0;
+  margin:0 0 12px;
+  padding:0 10px 6px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  font:16px/1.5 system-ui,sans-serif;
+}
+
+.keyboard-options legend { padding-inline:4px; }
+.keyboard-options label {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  min-height:44px;
+}
+.keyboard-options select {
+  min-height:44px;
+  font:inherit;
+}
+.keyboard-options select:focus-visible {
+  outline:2px solid #098572;
+  outline-offset:2px;
+}
+.review-note {
+  margin-top:8px;
+  color:var(--muted);
+  font:13px/1.5 system-ui,sans-serif;
+}

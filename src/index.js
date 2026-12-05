@@ -1,4 +1,7 @@
 import { alkatipFontFace, alkatipHelperStyles, keyboardStyles } from './style.js';
+import { KEYBOARD_LAYOUTS, keyboardLabels } from './layouts.js';
+import { nextKey } from './navigation.js';
+export { KEY_LAYOUT, PHONETIC_MAP, KEYBOARD_LAYOUTS } from './layouts.js';
 
 const fontStyleId = 'uyghur-keyboard-alkatip-font';
 const fontRegistrations = new WeakMap();
@@ -29,22 +32,6 @@ function acquireFont(document) {
     }
   };
 }
-
-/** The complete 32-letter alphabet is represented across these virtual rows. */
-export const KEY_LAYOUT = Object.freeze([
-  Object.freeze(['چ', 'ۋ', 'ې', 'ر', 'ت', 'ي', 'ۇ', 'ڭ', 'و', 'پ']),
-  Object.freeze(['ھ', 'س', 'د', 'ا', 'ە', 'ى', 'ق', 'ك', 'ل', 'ژ']),
-  Object.freeze(['ز', 'ش', 'غ', 'ۈ', 'ب', 'ن', 'م', 'ۆ', 'گ', 'خ', 'ف', 'ج']),
-  Object.freeze(['ئ', 'ئا', 'ئە', 'ئې', 'ئى', 'ئو', 'ئۇ', 'ئۆ', 'ئۈ']),
-]);
-
-/** An explicit, optional phonetic map. This is not an operating-system layout. */
-export const PHONETIC_MAP = Object.freeze({
-  a: 'ا', b: 'ب', c: 'چ', d: 'د', e: 'ە', f: 'ف', g: 'گ', h: 'ھ', i: 'ى', j: 'ج',
-  k: 'ك', l: 'ل', m: 'م', n: 'ن', o: 'و', p: 'پ', q: 'ق', r: 'ر', s: 'س', t: 'ت',
-  u: 'ۇ', v: 'ۆ', w: 'ۋ', x: 'خ', y: 'ي', z: 'ز',
-  Z: 'ژ', A: 'ئا', E: 'ئە', I: 'ئى', O: 'ئو', U: 'ئۇ', G: 'غ', N: 'ڭ', S: 'ش', V: 'ئۆ', W: 'ئۈ', C: 'ج', Y: 'ې',
-});
 
 function selection(value, start, end) {
   const length = value.length;
@@ -98,44 +85,136 @@ export function createKeyboard(target, options = {}) {
   if (target.tagName === 'INPUT' && !['text', 'search', 'tel', 'url', 'password'].includes(target.type || 'text')) {
     throw new TypeError('The input type must support text selection');
   }
+  const layouts = new Map(Object.entries(KEYBOARD_LAYOUTS));
+  for (const custom of options.layouts || []) {
+    if (!custom.id || layouts.has(custom.id) || !custom.rows?.some((row) => row.length) ||
+        !['rtl', 'ltr'].includes(custom.direction)) {
+      throw new TypeError('Custom layouts need a unique id, at least one key, and a valid direction');
+    }
+    layouts.set(custom.id, custom);
+  }
+  let layout = layouts.get(options.layout ?? 'phonetic');
+  if (!layout) throw new TypeError('Unknown keyboard layout: ' + options.layout);
+  const direction = options.direction;
+  if (direction && !['rtl', 'ltr', 'auto', 'preserve'].includes(direction)) {
+    throw new TypeError('direction must be rtl, ltr, auto, or preserve');
+  }
+  const originalDirection = target.getAttribute('dir');
+  let appliedDirection;
   const doc = target.ownerDocument;
+  const locale = options.locale === 'en' ? 'en' : 'ug';
+  const labels = keyboardLabels[locale];
   const root = doc.createElement('div');
   root.className = 'ug-keyboard alkatip-basma';
-  root.lang = 'ug';
+  root.lang = locale;
+  root.dir = locale === 'ug' ? 'rtl' : 'ltr';
   root.setAttribute('role', 'group');
-  root.setAttribute('aria-label', options.label || 'ئۇيغۇرچە كۇنۇپكا تاختىسى');
+  root.setAttribute('aria-label', options.label || labels.keyboard);
   const style = doc.createElement('style');
   style.textContent = keyboardStyles;
   root.appendChild(style);
   let physical = options.physical === true;
+  let autoHamza = options.autoHamza === true;
+  let secondary = options.secondaryKeys === true;
   let destroyed = false;
   let composing = false;
-  const originalDirection = target.getAttribute('dir');
-  const direction = options.direction || 'rtl';
-  if (!['rtl', 'auto', 'preserve'].includes(direction)) throw new TypeError('direction must be rtl, auto, or preserve');
-  if (direction !== 'preserve') target.setAttribute('dir', direction);
+  let shifted = false;
+  let buttonRows = [];
+  let activeButton;
+
+  const layoutSelect = doc.createElement('select');
+  layoutSelect.className = 'ug-keyboard__layout';
+  layoutSelect.setAttribute('aria-label', labels.layout);
+  for (const [id, item] of layouts) {
+    const option = doc.createElement('option');
+    option.value = id;
+    option.textContent = item.labels[locale] || item.labels.en;
+    layoutSelect.appendChild(option);
+  }
+  layoutSelect.value = layout.id;
+  root.appendChild(layoutSelect);
+  const keys = doc.createElement('div');
+  keys.className = 'ug-keyboard__keys';
+  root.appendChild(keys);
+
+  function setTargetDirection() {
+    const nextDirection = direction || layout.direction;
+    if (nextDirection === 'preserve') return;
+    if (appliedDirection !== undefined && target.getAttribute('dir') !== appliedDirection) return;
+    target.setAttribute('dir', nextDirection);
+    appliedDirection = nextDirection;
+  }
 
   function keyButton(text, action) {
     const button = doc.createElement('button');
     button.type = 'button';
     button.className = 'ug-keyboard__key';
     button.textContent = text;
+    button.tabIndex = -1;
     if (action) button.dataset.action = action;
     else button.dataset.text = text;
-    button.setAttribute('aria-label', action === 'backspace' ? 'ئالدىنقى ھەرپنى ئۆچۈرۈش' : action === 'space' ? 'بوشلۇق' : text);
+    const localized = labels[action] || labels.punctuation[text];
+    button.lang = localized ? locale : layout.lang;
+    button.setAttribute('aria-label', localized || text);
+    if (action === 'shift') button.setAttribute('aria-pressed', String(shifted));
     return button;
   }
-  KEY_LAYOUT.forEach((keys) => {
-    const row = doc.createElement('div');
-    row.className = 'ug-keyboard__row';
-    keys.forEach((key) => row.appendChild(keyButton(key)));
-    root.appendChild(row);
-  });
-  const actions = doc.createElement('div');
-  actions.className = 'ug-keyboard__row';
-  actions.appendChild(keyButton('بوشلۇق', 'space'));
-  actions.appendChild(keyButton('⌫ ئۆچۈرۈش', 'backspace'));
-  root.appendChild(actions);
+
+  function focusedElement() {
+    return root.getRootNode?.().activeElement || doc.activeElement;
+  }
+
+  function setActiveButton(button) {
+    if (activeButton) activeButton.tabIndex = -1;
+    activeButton = button;
+    activeButton.tabIndex = 0;
+  }
+
+  function renderKeys() {
+    const index = buttonRows.flat().indexOf(activeButton);
+    const restoreFocus = keys.contains(focusedElement());
+    keys.dir = layout.keyDirection || layout.direction;
+    const rows = (shifted ? layout.shiftedRows : layout.rows).map((row) => row.map((text) => keyButton(text)));
+    if (secondary && layout.secondary?.length) rows.push(layout.secondary.map((text) => keyButton(text)));
+    const actions = [keyButton(labels.space, 'space'), keyButton('⌫ ' + (locale === 'ug' ? 'ئۆچۈرۈش' : 'Delete'), 'backspace')];
+    if (layout.shiftedRows) actions.unshift(keyButton('⇧', 'shift'));
+    rows.push(actions);
+    buttonRows = rows;
+    keys.replaceChildren();
+    for (const buttons of rows) {
+      const row = doc.createElement('div');
+      row.className = 'ug-keyboard__row';
+      for (const button of buttons) row.appendChild(button);
+      keys.appendChild(row);
+    }
+    const buttons = rows.flat();
+    setActiveButton(buttons[Math.min(Math.max(index, 0), buttons.length - 1)]);
+    if (restoreFocus) activeButton.focus();
+  }
+
+  function setLayout(id) {
+    const next = layouts.get(id);
+    if (!next) throw new TypeError('Unknown keyboard layout: ' + id);
+    if (destroyed || next === layout) return;
+    layout = next;
+    shifted = false;
+    layoutSelect.value = id;
+    setTargetDirection();
+    renderKeys();
+  }
+
+  function setTheme(theme) {
+    if (!['light', 'dark'].includes(theme)) throw new TypeError('theme must be light or dark');
+    root.dataset.theme = theme;
+  }
+
+  function setCompact(enabled) {
+    root.dataset.compact = String(Boolean(enabled));
+  }
+
+  setTheme(options.theme ?? 'light');
+  setCompact(options.compact);
+  renderKeys();
 
   if (options.container) options.container.appendChild(root);
   else if (target.parentNode) target.parentNode.insertBefore(root, target.nextSibling);
@@ -143,12 +222,13 @@ export function createKeyboard(target, options = {}) {
   // Font faces must be registered in the owner document, including when keys
   // themselves live in a Web Component's shadow root.
   const releaseFont = acquireFont(doc);
+  setTargetDirection();
 
-  function commit(result, inputType, text) {
+  function commit(result, inputType, text, focusTarget = true) {
     if (destroyed || target.disabled || target.readOnly || composing) return false;
     if (!target.dispatchEvent(makeEvent(target, 'beforeinput', inputType, text, true))) return false;
     target.value = result.value;
-    target.focus({ preventScroll: true });
+    if (focusTarget) target.focus({ preventScroll: true });
     target.setSelectionRange(result.start, result.end);
     target.dispatchEvent(makeEvent(target, 'input', inputType, text, false));
     const view = doc.defaultView || globalThis;
@@ -159,38 +239,84 @@ export function createKeyboard(target, options = {}) {
   }
   function insert(text) {
     if (typeof text !== 'string') throw new TypeError('insert expects a string');
-    return commit(replaceSelection(target.value, target.selectionStart, target.selectionEnd, text), 'insertText', text);
+    return insertText(text, true);
   }
-  function backspace() {
-    return commit(deleteSelectionBackward(target.value, target.selectionStart, target.selectionEnd), 'deleteContentBackward', null);
+  function insertText(text, focusTarget) {
+    const result = replaceSelection(target.value, target.selectionStart, target.selectionEnd, text);
+    return commit(result, 'insertText', text, focusTarget);
+  }
+  function deleteBackward(focusTarget) {
+    const result = deleteSelectionBackward(target.value, target.selectionStart, target.selectionEnd);
+    return commit(result, 'deleteContentBackward', null, focusTarget);
+  }
+  function withHamza(text) {
+    if (!autoHamza || layout.lang !== 'ug-Arab' || !/^[اەېىوۇۆۈ]$/u.test(text)) return text;
+    const [start] = selection(target.value, target.selectionStart, target.selectionEnd);
+    const insideWord = /[\p{L}\p{M}\p{N}\p{Pc}\u200c\u200d]$/u.test(target.value.slice(0, start));
+    return insideWord ? text : 'ئ' + text;
   }
   function onClick(event) {
     const button = event.target.closest?.('button.ug-keyboard__key');
-    if (!button || !root.contains(button)) return;
-    if (button.dataset.action === 'backspace') backspace();
-    else insert(button.dataset.action === 'space' ? ' ' : button.dataset.text);
+    if (!button || !keys.contains(button)) return;
+    setActiveButton(button);
+    const action = button.dataset.action;
+    const focusTarget = event.detail !== 0 || focusedElement() !== button;
+    if (action === 'shift') {
+      shifted = !shifted;
+      renderKeys();
+    } else if (action === 'backspace') {
+      deleteBackward(focusTarget);
+    } else {
+      insertText(withHamza(action === 'space' ? ' ' : button.dataset.text), focusTarget);
+    }
   }
   function onPointerDown(event) {
     // Keep the selection in the target while clicking the virtual keys.
     if (event.target.closest?.('button.ug-keyboard__key')) event.preventDefault();
   }
-  function onKeyDown(event) {
-    if (!physical || composing || event.isComposing || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-    const mapped = PHONETIC_MAP[event.key];
-    if (mapped) { event.preventDefault(); insert(mapped); }
+  function onVirtualKeyDown(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    const button = nextKey(buttonRows, event.target, event.key, keys.dir === 'rtl');
+    if (!button) return;
+    event.preventDefault();
+    setActiveButton(button);
+    button.focus();
   }
+  function onKeyDown(event) {
+    if (composing || event.isComposing || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    const map = layout.physicalMap;
+    const mapped = physical && map && Object.hasOwn(map, event.key) ? map[event.key] : undefined;
+    const text = withHamza(mapped ?? event.key);
+    if (mapped !== undefined || text !== event.key) {
+      event.preventDefault();
+      insertText(text, true);
+    }
+  }
+  const onLayoutChange = () => setLayout(layoutSelect.value);
   const beginComposition = () => { composing = true; };
   const endComposition = () => { composing = false; };
   root.addEventListener('click', onClick);
   root.addEventListener('pointerdown', onPointerDown);
+  keys.addEventListener('keydown', onVirtualKeyDown);
+  layoutSelect.addEventListener('change', onLayoutChange);
   target.addEventListener('keydown', onKeyDown);
   target.addEventListener('compositionstart', beginComposition);
   target.addEventListener('compositionend', endComposition);
 
   return {
     element: root,
+    get layout() { return layout.id; },
     insert,
-    backspace,
+    backspace() { return deleteBackward(true); },
+    setLayout,
+    setTheme,
+    setCompact,
+    setAutoHamza(enabled) { autoHamza = Boolean(enabled); },
+    setSecondaryKeys(enabled) {
+      if (destroyed) return;
+      secondary = Boolean(enabled);
+      renderKeys();
+    },
     setPhysicalMapping(enabled) { physical = Boolean(enabled); },
     setVisible(visible) { root.hidden = !visible; },
     destroy() {
@@ -198,12 +324,14 @@ export function createKeyboard(target, options = {}) {
       destroyed = true;
       root.removeEventListener('click', onClick);
       root.removeEventListener('pointerdown', onPointerDown);
+      keys.removeEventListener('keydown', onVirtualKeyDown);
+      layoutSelect.removeEventListener('change', onLayoutChange);
       target.removeEventListener('keydown', onKeyDown);
       target.removeEventListener('compositionstart', beginComposition);
       target.removeEventListener('compositionend', endComposition);
       root.remove();
       releaseFont();
-      if (direction !== 'preserve' && target.getAttribute('dir') === direction) {
+      if (appliedDirection !== undefined && target.getAttribute('dir') === appliedDirection) {
         if (originalDirection === null) target.removeAttribute('dir');
         else target.setAttribute('dir', originalDirection);
       }
@@ -216,14 +344,31 @@ export function defineUyghurKeyboard(name = 'uyghur-keyboard', registry = global
   if (!registry || typeof globalThis.HTMLElement !== 'function') return null;
   if (registry.get(name)) return registry.get(name);
   class UyghurKeyboardElement extends HTMLElement {
-    static get observedAttributes() { return ['for', 'physical']; }
+    static get observedAttributes() {
+      return ['for', 'physical', 'layout', 'auto-hamza', 'secondary-keys', 'compact', 'theme', 'lang'];
+    }
     connectedCallback() {
       if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
       this.mountKeyboard();
       this.readyListener = () => this.mountKeyboard();
       if (this.ownerDocument.readyState === 'loading') this.ownerDocument.addEventListener('DOMContentLoaded', this.readyListener, { once: true });
     }
-    attributeChangedCallback() { if (this.isConnected) this.mountKeyboard(); }
+    attributeChangedCallback(name) {
+      if (!this.isConnected) return;
+      if (!this.controller || name === 'for' || name === 'lang') {
+        this.mountKeyboard();
+      } else if (name === 'layout') {
+        this.controller.setLayout(this.requestedLayout);
+      } else if (name === 'theme') {
+        this.controller.setTheme(this.getAttribute('theme') === 'dark' ? 'dark' : 'light');
+      } else {
+        const setters = {
+          physical: 'setPhysicalMapping', 'auto-hamza': 'setAutoHamza',
+          'secondary-keys': 'setSecondaryKeys', compact: 'setCompact',
+        };
+        this.controller[setters[name]](this.hasAttribute(name));
+      }
+    }
     disconnectedCallback() {
       this.controller?.destroy();
       this.controller = null;
@@ -238,7 +383,25 @@ export function defineUyghurKeyboard(name = 'uyghur-keyboard', registry = global
       this.shadowRoot?.appendChild(hostStyle);
       const target = this.ownerDocument.getElementById(this.getAttribute('for') || '');
       if (!target) return;
-      this.controller = createKeyboard(target, { container: this.shadowRoot, physical: this.hasAttribute('physical') });
+      this.controller = createKeyboard(target, {
+        container: this.shadowRoot,
+        layout: this.requestedLayout,
+        physical: this.hasAttribute('physical'),
+        autoHamza: this.hasAttribute('auto-hamza'),
+        secondaryKeys: this.hasAttribute('secondary-keys'),
+        compact: this.hasAttribute('compact'),
+        theme: this.getAttribute('theme') === 'dark' ? 'dark' : 'light',
+        locale: this.getAttribute('lang')?.split('-')[0] === 'en' ? 'en' : 'ug',
+      });
+    }
+    get requestedLayout() {
+      const id = this.getAttribute('layout');
+      return Object.hasOwn(KEYBOARD_LAYOUTS, id) ? id : 'phonetic';
+    }
+    get layout() { return this.controller?.layout ?? this.requestedLayout; }
+    set layout(id) {
+      if (!Object.hasOwn(KEYBOARD_LAYOUTS, id)) throw new TypeError('Unknown keyboard layout: ' + id);
+      this.setAttribute('layout', id);
     }
     insert(text) { return this.controller?.insert(text) || false; }
     backspace() { return this.controller?.backspace() || false; }
