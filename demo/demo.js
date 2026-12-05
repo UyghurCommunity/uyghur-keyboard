@@ -1,5 +1,4 @@
-import { createKeyboard, defineUyghurKeyboard } from '../src/index.js';
-defineUyghurKeyboard();
+import { createKeyboard } from '../dist/uyghur-keyboard.js';
 const target = document.getElementById('message');
 const keyboard = createKeyboard(target, { container: document.getElementById('keyboard-mount') });
 const status = document.getElementById('status');
@@ -13,10 +12,22 @@ function update() {
 target.addEventListener('input', () => { update(); status.textContent = 'تېكىست يېڭىلاندى'; });
 document.getElementById('physical').addEventListener('change', (event) => {
   keyboard.setPhysicalMapping(event.target.checked);
-  document.getElementById('map-note').hidden = !event.target.checked;
-  status.textContent = event.target.checked ? 'ئاھاڭداش ھەرپ خەرىتىسى ئېچىلدى' : 'ئېكران كۇنۇپكىلىرى بىلەن يېزىڭ';
+  updateMapNote();
   target.focus({ preventScroll: true });
 });
+function updateMapNote() {
+  const physical = document.getElementById('physical').checked;
+  document.getElementById('map-note').hidden = !physical || keyboard.layout !== 'phonetic';
+}
+keyboard.element.addEventListener('change', updateMapNote);
+for (const [id, setter] of [
+  ['auto-hamza', keyboard.setAutoHamza],
+  ['secondary-keys', keyboard.setSecondaryKeys],
+  ['compact', keyboard.setCompact],
+]) {
+  document.getElementById(id).addEventListener('change', (event) => setter(event.target.checked));
+}
+document.getElementById('theme').addEventListener('change', (event) => keyboard.setTheme(event.target.value));
 document.getElementById('clear').addEventListener('click', () => {
   target.focus({ preventScroll: true }); target.setSelectionRange(0, target.value.length); keyboard.insert('');
   status.textContent = 'تېكىست تازىلاندى';

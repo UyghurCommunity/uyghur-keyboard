@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createKeyboard, defineUyghurKeyboard, KEY_LAYOUT, PHONETIC_MAP, replaceSelection, deleteSelectionBackward } from '../src/index.js';
+import { readFile } from 'node:fs/promises';
+import { nextKey } from '../src/navigation.js';
+import { createKeyboard, defineUyghurKeyboard, KEY_LAYOUT, KEYBOARD_LAYOUTS, PHONETIC_MAP, replaceSelection, deleteSelectionBackward } from '../src/index.js';
 
 class Element extends EventTarget {
   constructor(tag, doc) { super(); this.tagName = tag.toUpperCase(); this.ownerDocument = doc; this.attrs = new Map(); this.dataset = {}; this.children = []; this.className = ''; this.parentNode = null; this.value = ''; this.selectionStart = 0; this.selectionEnd = 0; this.listeners = new Map(); }
@@ -27,7 +29,13 @@ function setup(value = 'سالام دۇنيا') {
   return { doc, target, parent };
 }
 function key(target, name, modifiers = {}) { const event = new Event('keydown', { cancelable: true }); Object.assign(event, { key: name, ...modifiers }); target.dispatchEvent(event); return event; }
-function rootClick(root, button, name = 'click') { const event = new Event(name, { cancelable: true }); Object.defineProperty(event, 'target', { value: button }); root.dispatchEvent(event); return event; }
+function buttonEvent(root, button, name = 'click', details = {}) {
+  const event = new Event(name, { cancelable: true });
+  Object.defineProperty(event, 'target', { value: button });
+  Object.assign(event, details);
+  root.dispatchEvent(event);
+  return event;
+}
 function buttons(root) { return root.children.flatMap((child) => child.tagName === 'BUTTON' ? [child] : buttons(child)); }
 
 test('package can be imported in Node/SSR without defining browser globals', () => { assert.equal(defineUyghurKeyboard(), null); });
@@ -63,11 +71,11 @@ test('cancelled beforeinput preserves value and blocks the Latin physical fallba
 });
 test('virtual keys preserve selection focus and emit composed public events', () => {
   const { target, doc } = setup('ab'); target.setSelectionRange(1, 1); const keyboard = createKeyboard(target); const keys = buttons(keyboard.element), q = keys.find((button) => button.dataset.text === 'ق');
-  assert(rootClick(keyboard.element, q, 'pointerdown').defaultPrevented); let detail;
+  assert(buttonEvent(keyboard.element, q, 'pointerdown').defaultPrevented); let detail;
   keyboard.element.addEventListener('uyghur-input', (event) => { detail = event.detail; assert(event.composed); });
-  rootClick(keyboard.element, q); assert.equal(target.value, 'aقb'); assert.equal(doc.activeElement, target); assert.equal(detail.value, 'aقb');
-  rootClick(keyboard.element, keys.find((button) => button.dataset.action === 'backspace')); assert.equal(target.value, 'ab');
-  rootClick(keyboard.element, keys.find((button) => button.dataset.action === 'space')); assert.equal(target.value, 'a b');
+  buttonEvent(keyboard.element, q); assert.equal(target.value, 'aقb'); assert.equal(doc.activeElement, target); assert.equal(detail.value, 'aقb');
+  buttonEvent(keyboard.element, keys.find((button) => button.dataset.action === 'backspace')); assert.equal(target.value, 'ab');
+  buttonEvent(keyboard.element, keys.find((button) => button.dataset.action === 'space')); assert.equal(target.value, 'a b');
 });
 test('physical mapping is opt-in and leaves shortcuts, composition and unmapped keys alone', () => {
   const { target } = setup(''); const keyboard = createKeyboard(target); assert.equal(key(target, 'q').defaultPrevented, false); assert.equal(target.value, '');
@@ -118,7 +126,181 @@ test('web component registers idempotently, mounts, updates physical mapping and
     assert.match(element.controller.element.children[0].textContent, /"ALKATIP Basma"/);
     assert.doesNotMatch(element.controller.element.children[0].textContent, /@font-face/);
     assert.equal(element.insert('ئ'), true); assert.equal(target.value, 'ئ');
-    element.setAttribute('physical', ''); element.attributeChangedCallback(); key(target, 'q'); assert.equal(target.value, 'ئق');
+    element.setAttribute('physical', ''); element.attributeChangedCallback('physical'); key(target, 'q'); assert.equal(target.value, 'ئق');
+    element.setAttribute('layout', 'usy'); element.attributeChangedCallback('layout');
+    assert.equal(element.layout, 'usy'); assert.equal(target.getAttribute('dir'), 'ltr');
+    element.setAttribute('theme', 'dark'); element.attributeChangedCallback('theme');
+    element.setAttribute('compact', ''); element.attributeChangedCallback('compact');
+    assert.equal(element.controller.element.dataset.theme, 'dark'); assert.equal(element.controller.element.dataset.compact, 'true');
     element.disconnectedCallback(); assert.equal(element.insert('ا'), false); assert.equal(doc.head.children.length, 0); assert([...target.listeners.values()].every((listeners) => listeners.size === 0));
   } finally { if (oldElement === undefined) delete globalThis.HTMLElement; else globalThis.HTMLElement = oldElement; if (oldRegistry === undefined) delete globalThis.customElements; else globalThis.customElements = oldRegistry; }
+});
+
+// New Uyghur layout data, example strings and accessibility labels in these tests need native-speaker review.
+test('built-in layouts switch by API and through the native layout selector', () => {
+  const { target } = setup('');
+  const { element, setLayout, destroy } = createKeyboard(target, { physical: true });
+  const selector = element.children.find((child) => child.tagName === 'SELECT');
+  assert.deepEqual(selector.children.map((item) => item.value), ['phonetic', 'uey-desktop', 'uly', 'usy']);
+  setLayout('uey-desktop');
+  assert.equal(selector.value, 'uey-desktop');
+  assert.equal(key(target, 'q').defaultPrevented, true);
+  assert.equal(key(target, 'D').defaultPrevented, true);
+  assert.equal(key(target, '?').defaultPrevented, true);
+  assert.equal(target.value, 'چژ؟');
+  selector.value = 'uly';
+  selector.dispatchEvent(new Event('change'));
+  assert.equal(target.getAttribute('dir'), 'ltr');
+  assert.equal(key(target, 'q').defaultPrevented, false);
+  const shift = buttons(element).find((button) => button.dataset.action === 'shift');
+  assert.equal(shift.getAttribute('aria-pressed'), 'false');
+  buttonEvent(element, shift);
+  assert.equal(buttons(element).find((button) => button.dataset.action === 'shift').getAttribute('aria-pressed'), 'true');
+  buttonEvent(element, buttons(element).find((button) => button.dataset.text === 'Ë'));
+  setLayout('usy');
+  for (const letter of 'әғҗқңөүһ') assert(buttons(element).some((button) => button.dataset.text === letter));
+  buttonEvent(element, buttons(element).find((button) => button.dataset.text === 'ә'));
+  assert.equal(target.value, 'چژ؟Ëә');
+  assert.throws(() => setLayout('unknown'), TypeError);
+  assert.equal(target.getAttribute('dir'), 'ltr');
+  destroy();
+  assert.equal(target.getAttribute('dir'), null);
+  for (const id of ['uey-desktop', 'uly', 'usy']) assert.equal(KEYBOARD_LAYOUTS[id].reviewStatus, 'draft');
+});
+
+test('custom data layouts provide virtual keys and an optional physical map', () => {
+  const { target } = setup('');
+  const layout = {
+    id: 'custom', labels: { en: 'Custom' }, lang: 'en', direction: 'ltr',
+    rows: [['x']], physicalMap: { a: 'x' },
+  };
+  const keyboard = createKeyboard(target, { layout: 'custom', layouts: [layout], locale: 'en', physical: true, direction: 'preserve' });
+  assert.equal(keyboard.layout, 'custom');
+  buttonEvent(keyboard.element, buttons(keyboard.element)[0]);
+  assert(key(target, 'a').defaultPrevented);
+  assert.equal(target.value, 'xx');
+  assert.equal(target.getAttribute('dir'), null);
+});
+
+test('automatic hamza is independent, opt-in and uses the word boundary before the selection', () => {
+  const { target } = setup('');
+  const keyboard = createKeyboard(target, { physical: true });
+  const vowel = () => buttonEvent(keyboard.element, buttons(keyboard.element).find((button) => button.dataset.text === 'ا'));
+  vowel();
+  assert.equal(target.value, 'ا');
+  keyboard.setAutoHamza(true);
+  vowel();
+  assert.equal(target.value, 'اا');
+  keyboard.insert('، ');
+  vowel();
+  assert.equal(target.value, 'اا، ئا');
+  target.setSelectionRange(0, 2);
+  key(target, 'a');
+  assert.equal(target.value, 'ئا، ئا');
+  keyboard.setPhysicalMapping(false);
+  target.setSelectionRange(target.value.length, target.value.length);
+  keyboard.insert(' ');
+  assert(key(target, 'ۈ').defaultPrevented);
+  assert.equal(target.value, 'ئا، ئا ئۈ');
+  keyboard.insert(' ');
+  assert.equal(key(target, 'ۈ', { isComposing: true }).defaultPrevented, false);
+  keyboard.insert('ۈ');
+  assert.equal(target.value, 'ئا، ئا ئۈ ۈ');
+  keyboard.setLayout('uly');
+  assert.equal(key(target, 'ا').defaultPrevented, false);
+});
+
+test('optional secondary keys, themes and compact mode can be toggled independently', () => {
+  const { target } = setup('');
+  const keyboard = createKeyboard(target, { layout: 'uly' });
+  const find = (text) => buttons(keyboard.element).find((button) => button.dataset.text === text);
+  const extras = ['ch', 'gh', 'ng', 'sh', 'zh', '،', '؛', '؟', '«', '»'];
+  for (const text of extras) assert.equal(find(text), undefined);
+  keyboard.setSecondaryKeys(true);
+  for (const text of extras) buttonEvent(keyboard.element, find(text));
+  assert.equal(target.value, extras.join(''));
+  keyboard.setTheme('dark');
+  keyboard.setCompact(true);
+  keyboard.setSecondaryKeys(false);
+  assert.equal(find('؟'), undefined);
+  assert.equal(keyboard.element.dataset.theme, 'dark');
+  assert.equal(keyboard.element.dataset.compact, 'true');
+  assert.throws(() => keyboard.setTheme('unknown'), TypeError);
+  keyboard.setTheme('light');
+  keyboard.setCompact(false);
+  assert.equal(keyboard.element.dataset.theme, 'light');
+  assert.equal(keyboard.element.dataset.compact, 'false');
+});
+
+test('English and Uyghur expose native roles, localized names and script-aware key languages', () => {
+  for (const [locale, group, layout, space, backspace, question] of [
+    ['en', 'Uyghur keyboard', 'Keyboard layout', 'Space', 'Backspace', 'Question mark'],
+    ['ug', 'ئۇيغۇرچە كۇنۇپكا تاختىسى', 'كۇنۇپكا تاختىسىنىڭ ئورۇنلاشتۇرۇلۇشى', 'بوشلۇق', 'ئالدىنقى ھەرپنى ئۆچۈرۈش', 'سوئال بەلگىسى'],
+  ]) {
+    const { target } = setup('');
+    const { element } = createKeyboard(target, { locale, layout: 'usy', secondaryKeys: true });
+    const keys = buttons(element);
+    assert.equal(element.lang, locale);
+    assert.equal(element.getAttribute('role'), 'group');
+    assert.equal(element.getAttribute('aria-label'), group);
+    assert.equal(element.children.find((item) => item.tagName === 'SELECT').getAttribute('aria-label'), layout);
+    assert.equal(keys.find((item) => item.dataset.action === 'space').getAttribute('aria-label'), space);
+    assert.equal(keys.find((item) => item.dataset.action === 'backspace').getAttribute('aria-label'), backspace);
+    assert.equal(keys.find((item) => item.dataset.text === '؟').getAttribute('aria-label'), question);
+    assert.equal(keys.find((item) => item.dataset.text === 'й').lang, 'ug-Cyrl');
+  }
+});
+
+test('roving tab stop supports arrows, Home and End while activation keeps focus on the virtual key', () => {
+  const { doc, target } = setup('xy');
+  target.setSelectionRange(1, 1);
+  const { element } = createKeyboard(target);
+  const keys = element.children.find((item) => item.className === 'ug-keyboard__keys');
+  const [first, second] = buttons(keys);
+  assert.deepEqual(buttons(keys).filter((button) => button.tabIndex === 0), [first]);
+  first.focus();
+  assert(buttonEvent(keys, first, 'keydown', { key: 'ArrowLeft' }).defaultPrevented);
+  assert.equal(doc.activeElement, second);
+  buttonEvent(element, second, 'click', { detail: 0 });
+  assert.equal(target.value, 'xۋy');
+  assert.equal(doc.activeElement, second);
+  assert.deepEqual(buttons(keys).filter((button) => button.tabIndex === 0), [second]);
+  assert(buttonEvent(keys, second, 'keydown', { key: 'End' }).defaultPrevented);
+  assert.equal(doc.activeElement.dataset.text, 'پ');
+  assert(buttonEvent(keys, doc.activeElement, 'keydown', { key: 'ArrowDown' }).defaultPrevented);
+  assert.equal(doc.activeElement.dataset.text, 'ژ');
+  assert(buttonEvent(keys, doc.activeElement, 'keydown', { key: 'Home' }).defaultPrevented);
+  assert.equal(doc.activeElement.dataset.text, 'ھ');
+  assert(buttonEvent(keys, doc.activeElement, 'keydown', { key: 'ArrowUp' }).defaultPrevented);
+  assert.equal(doc.activeElement, first);
+  assert(buttonEvent(keys, first, 'keydown', { key: 'ArrowRight' }).defaultPrevented);
+  assert.equal(doc.activeElement, first);
+  assert.equal(buttonEvent(keys, first, 'keydown', { key: 'Tab' }).defaultPrevented, false);
+});
+
+test('virtual navigation follows wrapped rows regardless of source-row boundaries', () => {
+  const buttonAt = (left, top) => ({ getBoundingClientRect: () => ({ left, top, width: 44 }) });
+  const first = buttonAt(0, 0), second = buttonAt(48, 0), wrapped = buttonAt(0, 48), next = buttonAt(0, 96);
+  const logicalRows = [[first, second, wrapped], [next]];
+  assert.equal(nextKey(logicalRows, second, 'ArrowDown', false), wrapped);
+  assert.equal(nextKey(logicalRows, wrapped, 'ArrowDown', false), next);
+  assert.equal(nextKey(logicalRows, wrapped, 'ArrowUp', false), first);
+});
+
+test('mobile and compact CSS maintain 44px touch targets, 16px control text and visible focus', () => {
+  const style = createKeyboard(setup().target, { compact: true, theme: 'dark' }).element.children[0].textContent;
+  assert.match(style, /min-width:44px;\s*min-height:44px/);
+  assert.match(style, /flex-wrap:wrap/);
+  assert.match(style, /font:16px\/1\.5/);
+  assert.match(style, /\.ug-keyboard__key:focus-visible, \.ug-keyboard__layout:focus-visible\s*\{\s*outline:2px/);
+  assert.match(style, /\.ug-keyboard\[data-compact="true"\] \.ug-keyboard__key \{ padding:2px; font-size:18px; \}/);
+});
+
+test('single-file browser bundle resolves no imports and exposes the same public exports', async () => {
+  const source = await import('../src/index.js');
+  const bundle = await import('../dist/uyghur-keyboard.js');
+  const bundleText = await readFile(new URL('../dist/uyghur-keyboard.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(bundleText, /^(?:import |export .+ from )/m);
+  assert.deepEqual(Object.keys(bundle), Object.keys(source));
+  assert.deepEqual(bundle.KEYBOARD_LAYOUTS, source.KEYBOARD_LAYOUTS);
 });

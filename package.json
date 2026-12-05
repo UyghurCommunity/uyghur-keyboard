@@ -1,7 +1,7 @@
 {
   "name": "@uyghurcommunity/keyboard",
-  "version": "0.1.1",
-  "description": "Accessible, dependency-free Uyghur virtual keyboard and opt-in phonetic key mapping.",
+  "version": "0.2.0",
+  "description": "Accessible, dependency-free Uyghur virtual keyboard with multiple layouts and optional physical mapping.",
   "type": "module",
   "license": "MIT",
   "author": "UyghurCommunity",
@@ -11,12 +11,18 @@
   "keywords": ["uyghur", "keyboard", "rtl", "web-component", "unicode", "accessibility"],
   "exports": {
     ".": { "types": "./src/index.d.ts", "import": "./src/index.js" },
-    "./element": { "types": "./src/element.d.ts", "import": "./src/element.js" }
+    "./element": { "types": "./src/element.d.ts", "import": "./src/element.js" },
+    "./bundle": { "types": "./src/index.d.ts", "import": "./dist/uyghur-keyboard.js" }
   },
   "types": "./src/index.d.ts",
-  "files": ["src", "README.md", "LICENSE"],
-  "sideEffects": ["./src/element.js"],
+  "files": ["src", "dist", "docs", "README.md", "CHANGELOG.md", "LICENSE"],
+  "sideEffects": ["./src/element.js", "./dist/uyghur-keyboard.js"],
   "engines": { "node": ">=18" },
-  "scripts": { "test": "node --test", "check": "node --check src/index.js && node --check src/element.js", "prepack": "npm run check && npm test" },
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build-bundle.js",
+    "check": "node --check src/index.js && node --check src/element.js && node --check demo/demo.js && node --check demo/motion.js && node --check dist/uyghur-keyboard.js && node scripts/build-bundle.js --check",
+    "prepack": "npm run check && npm test"
+  },
   "publishConfig": { "access": "public" }
 }
