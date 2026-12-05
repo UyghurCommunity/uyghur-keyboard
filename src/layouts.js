@@ -67,15 +67,22 @@ function freezeLayout(layout) {
   return Object.freeze(layout);
 }
 
+/**
+ * The standard Uyghur computer layout is the default: the one built into Windows
+ * (KLID 00010480), Linux (XKB cn(ug)) and macOS, and taught by typing trainers
+ * such as Konupka. Its letters are checked key by key in the tests.
+ */
+export const DEFAULT_LAYOUT = 'uey-desktop';
+
 export const KEYBOARD_LAYOUTS = Object.freeze({
+  'uey-desktop': freezeLayout({
+    id: 'uey-desktop', labels: { en: 'Standard Uyghur (UEY)', ug: 'ئۆلچەملىك ئۇيغۇرچە (UEY)' }, lang: 'ug-Arab',
+    direction: 'rtl', keyDirection: 'ltr', rows: desktopRows, shiftedRows: desktopShiftedRows,
+    physicalMap: desktopMap, secondary: arabicExtras, reviewStatus: 'draft',
+  }),
   phonetic: freezeLayout({
     id: 'phonetic', labels: { en: 'Phonetic', ug: 'ئاھاڭداش' }, lang: 'ug-Arab',
     direction: 'rtl', rows: KEY_LAYOUT, physicalMap: PHONETIC_MAP, secondary: arabicExtras,
-  }),
-  'uey-desktop': freezeLayout({
-    id: 'uey-desktop', labels: { en: 'Arabic desktop (UEY)', ug: 'ئەرەب يېزىقى (UEY)' }, lang: 'ug-Arab',
-    direction: 'rtl', keyDirection: 'ltr', rows: desktopRows, shiftedRows: desktopShiftedRows,
-    physicalMap: desktopMap, secondary: arabicExtras, reviewStatus: 'draft',
   }),
   uly: freezeLayout({
     id: 'uly', labels: { en: 'Latin (ULY)', ug: 'لاتىن يېزىقى (ULY)' }, lang: 'ug-Latn',

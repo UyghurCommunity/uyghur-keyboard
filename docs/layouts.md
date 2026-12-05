@@ -2,12 +2,12 @@
 
 | ID | Virtual keyboard | Optional physical mapping |
 | --- | --- | --- |
-| `phonetic` | The original Arabic-script rows and explicit hamza-vowel keys | The original `PHONETIC_MAP` |
-| `uey-desktop` | Arabic-script arrangement in ANSI desktop key order, with a Shift layer | QWERTY key values mapped to Arabic-script characters |
+| `uey-desktop` (default) | **The standard Uyghur computer layout**, in ANSI desktop key order, with a Shift layer | QWERTY key values mapped to Arabic-script characters |
+| `phonetic` | The original Arabic-script rows and explicit hamza-vowel keys; not an operating-system layout | The original `PHONETIC_MAP` |
 | `uly` | Latin letters, including `ë`, `ö`, and `ü`, and an apostrophe | The browser or operating system provides the physical input |
 | `usy` | Cyrillic letters, including the Uyghur-specific keys, with space for letters used in loanwords | The browser or operating system provides the physical input |
 
-The `uey-desktop` implementation uses the base and Shift positions of the printable ANSI rows, including the number and punctuation rows. It leaves operating-system modifiers, Caps Lock, AltGr, the numeric keypad and shortcuts to the host browser. The physical mapping reads `KeyboardEvent.key` from a US QWERTY input source. The virtual Shift button stays active until pressed again or the user switches layouts. Sources for the key positions are [Microsoft Learn's Uyghur keyboard, KLID 00010480](https://learn.microsoft.com/en-us/globalization/keyboards/kbdughr1) and [the XKB `cn(ug)` layout](https://github.com/GalliumOS/xkeyboard-config/blob/master/symbols/cn). Where the sources differ in shifted punctuation, the desktop layout follows the Microsoft reference.
+The `uey-desktop` implementation uses the base and Shift positions of the printable ANSI rows, including the number and punctuation rows. It leaves operating-system modifiers, Caps Lock, AltGr, the numeric keypad and shortcuts to the host browser. The physical mapping reads `KeyboardEvent.key` from a US QWERTY input source. The virtual Shift button stays active until pressed again or the user switches layouts. Sources for the key positions are [Microsoft Learn's Uyghur keyboard, KLID 00010480](https://learn.microsoft.com/en-us/globalization/keyboards/kbdughr1) and [the XKB `cn(ug)` layout](https://github.com/GalliumOS/xkeyboard-config/blob/master/symbols/cn). Where the sources differ in shifted punctuation, the desktop layout follows the Microsoft reference. Its letters also match the reference sheet used by the Konupka typing trainer key for key, and a test pins every letter position. Since 0.3.0 it is the default layout, so text typed on the virtual keyboard uses the same key positions as a Uyghur keyboard on a computer.
 
 The Latin and Cyrillic layouts are original virtual arrangements. Their letter inventories and key placement, the desktop character assignments, the optional secondary keys and their order, the automatic hamza behavior, the new Uyghur accessibility and layout labels, and the new test examples need native-speaker review. The three new built-in layouts carry `reviewStatus: 'draft'`.
 

@@ -1,7 +1,7 @@
 import { alkatipFontFace, alkatipHelperStyles, keyboardStyles } from './style.js';
-import { KEYBOARD_LAYOUTS, keyboardLabels } from './layouts.js';
+import { DEFAULT_LAYOUT, KEYBOARD_LAYOUTS, keyboardLabels } from './layouts.js';
 import { nextKey } from './navigation.js';
-export { KEY_LAYOUT, PHONETIC_MAP, KEYBOARD_LAYOUTS } from './layouts.js';
+export { KEY_LAYOUT, PHONETIC_MAP, KEYBOARD_LAYOUTS, DEFAULT_LAYOUT } from './layouts.js';
 
 const fontStyleId = 'uyghur-keyboard-alkatip-font';
 const fontRegistrations = new WeakMap();
@@ -93,7 +93,7 @@ export function createKeyboard(target, options = {}) {
     }
     layouts.set(custom.id, custom);
   }
-  let layout = layouts.get(options.layout ?? 'phonetic');
+  let layout = layouts.get(options.layout ?? DEFAULT_LAYOUT);
   if (!layout) throw new TypeError('Unknown keyboard layout: ' + options.layout);
   const direction = options.direction;
   if (direction && !['rtl', 'ltr', 'auto', 'preserve'].includes(direction)) {
@@ -396,7 +396,7 @@ export function defineUyghurKeyboard(name = 'uyghur-keyboard', registry = global
     }
     get requestedLayout() {
       const id = this.getAttribute('layout');
-      return Object.hasOwn(KEYBOARD_LAYOUTS, id) ? id : 'phonetic';
+      return Object.hasOwn(KEYBOARD_LAYOUTS, id) ? id : DEFAULT_LAYOUT;
     }
     get layout() { return this.controller?.layout ?? this.requestedLayout; }
     set layout(id) {
