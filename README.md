@@ -16,7 +16,13 @@ A dependency-free virtual keyboard and Web Component for Uyghur Arabic, Latin an
 
 ## Package and source
 
-Package name **`@uyghurcommunity/keyboard`** · Version **0.2.0**. To build a local installable package, run:
+Package name **`@uyghurcommunity/keyboard`** · Version **0.2.0**. Install it from npm:
+
+```sh
+npm install @uyghurcommunity/keyboard
+```
+
+To work on the source, run:
 
 ```sh
 npm test
