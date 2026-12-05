@@ -15,7 +15,7 @@ if (sculpture && toggle) {
     toggle.disabled = preference.matches;
     toggle.setAttribute('aria-pressed', String(userPaused || preference.matches));
     toggle.setAttribute('aria-label', preference.matches ? 'سىستېمىدا ھەرىكەتنى ئازايتىش ئېچىلغان' : userPaused ? 'ھەرپلەر ھەرىكىتىنى قوزغىتىش' : 'ھەرپلەر ھەرىكىتىنى توختىتىش');
-    toggle.querySelector('span').textContent = userPaused || preference.matches ? '▷' : 'Ⅱ';
+    toggle.querySelector('span').className = `ic ic-${userPaused || preference.matches ? 'play' : 'pause'}`;
     if (!enabled) {
       activeReveals.forEach((element) => element.classList.remove('motion-enter'));
       activeReveals.clear();

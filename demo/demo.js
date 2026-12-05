@@ -21,6 +21,7 @@ function updateMapNote() {
 }
 keyboard.element.addEventListener('change', updateMapNote);
 for (const [id, setter] of [
+  ['legends', keyboard.setLegends],
   ['auto-hamza', keyboard.setAutoHamza],
   ['secondary-keys', keyboard.setSecondaryKeys],
   ['compact', keyboard.setCompact],
@@ -33,7 +34,7 @@ document.getElementById('clear').addEventListener('click', () => {
   status.textContent = 'تېكىست تازىلاندى';
 });
 async function copy(text) {
-  try { await navigator.clipboard.writeText(text); announce('كۆچۈرۈلدى ✓'); }
+  try { await navigator.clipboard.writeText(text); announce('كۆچۈرۈلدى'); }
   catch { announce('كۆچۈرگىلى بولمىدى. تېكىستنى تاللاپ كۆچۈرۈڭ.'); }
 }
 document.getElementById('copy').addEventListener('click', () => copy(target.value));

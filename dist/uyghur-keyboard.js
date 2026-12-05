@@ -71,7 +71,18 @@ ${alkatipHelperStyles}
   outline-offset:1px;
   z-index:1;
 }
-.ug-keyboard__key[data-action] { font-size:16px; }
+.ug-keyboard__key[data-action] { font-size:16px; gap:8px; }
+.ug-keyboard__key { position:relative; }
+/* Shift letter (top) and Latin key cap (bottom), as printed on a Uyghur keyboard. */
+.ug-keyboard__shift-legend { position:absolute; top:1px; left:6px; font-size:13px; line-height:1.3; opacity:.72; pointer-events:none; }
+.ug-keyboard__cap { position:absolute; bottom:2px; right:6px; font:10px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; opacity:.45; pointer-events:none; }
+/* A real key press lights up its virtual key. */
+.ug-keyboard__key[data-pressed="true"] { background:var(--ug-focus,var(--_focus)); color:var(--ug-key,var(--_key)); border-color:var(--ug-focus,var(--_focus)); transform:translateY(1px); }
+/* Shift and Delete icons are Uyghur UI drawings (arrow-up, arrow-left), drawn as masks so they follow the text colour. */
+.ug-keyboard__icon { display:inline-block; width:18px; height:18px; flex:none; background-color:currentColor; -webkit-mask:center/contain no-repeat; mask:center/contain no-repeat; }
+.ug-keyboard__icon--shift { -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5m-6 6 6-6 6 6'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5m-6 6 6-6 6 6'/%3E%3C/svg%3E"); }
+.ug-keyboard__icon--backspace { -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5m6-6-6 6 6 6'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5m6-6-6 6 6 6'/%3E%3C/svg%3E"); }
+.ug-keyboard[data-compact="true"] .ug-keyboard__cap { display:none; }
 .ug-keyboard__key[data-action="space"] { flex-grow:4; }
 .ug-keyboard[data-compact="true"] { padding:6px; }
 .ug-keyboard[data-compact="true"] .ug-keyboard__row { gap:3px; margin-block:3px; }
@@ -80,6 +91,9 @@ ${alkatipHelperStyles}
 @media (max-width:420px) {
   .ug-keyboard { padding:6px; }
   .ug-keyboard__row { gap:4px; }
+  .ug-keyboard__cap { display:none; }
+  .ug-keyboard__shift-legend { left:3px; font-size:11px; }
+  .ug-keyboard__key[data-action="backspace"] { font-size:13px; gap:4px; }
 }
 `;
 
@@ -119,6 +133,16 @@ const desktopShiftedRows = [
 ];
 const desktopKeys = [..."`1234567890-=qwertyuiop[]\\asdfghjkl;'zxcvbnm,./"];
 const desktopShiftKeys = [...'~!@#$%^&*()_+QWERTYUIOP{}|ASDFGHJKL:"ZXCVBNM<>?'];
+// Physical key positions, row by row, as KeyboardEvent.code values, so a real key
+// press can light up the matching virtual key whatever the operating-system layout.
+const desktopCodes = [
+  ['Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
+  [...'QWERTYUIOP'].map((k) => 'Key' + k).concat(['BracketLeft', 'BracketRight', 'Backslash']),
+  [...'ASDFGHJKL'].map((k) => 'Key' + k).concat(['Semicolon', 'Quote']),
+  [...'ZXCVBNM'].map((k) => 'Key' + k).concat(['Comma', 'Period', 'Slash']),
+];
+// The Latin key cap printed on each key, as on a Uyghur keyboard sticker.
+const desktopCaps = desktopCodes.map((row) => row.map((code) => (code.startsWith('Key') ? code.slice(3) : '')));
 const desktopMap = {};
 for (const [keys, values] of [[desktopKeys, desktopRows.flat()], [desktopShiftKeys, desktopShiftedRows.flat()]]) {
   keys.forEach((key, index) => { desktopMap[key] = values[index]; });
@@ -141,7 +165,7 @@ function shiftRows(rows) {
 }
 
 function freezeLayout(layout) {
-  for (const rows of [layout.rows, layout.shiftedRows]) {
+  for (const rows of [layout.rows, layout.shiftedRows, layout.keyCodes, layout.keyCaps]) {
     if (!rows) continue;
     rows.forEach(Object.freeze);
     Object.freeze(rows);
@@ -164,6 +188,7 @@ export const KEYBOARD_LAYOUTS = Object.freeze({
     id: 'uey-desktop', labels: { en: 'Standard Uyghur (UEY)', ug: 'ئۆلچەملىك ئۇيغۇرچە (UEY)' }, lang: 'ug-Arab',
     direction: 'rtl', keyDirection: 'ltr', rows: desktopRows, shiftedRows: desktopShiftedRows,
     physicalMap: desktopMap, secondary: arabicExtras, reviewStatus: 'draft',
+    keyCodes: desktopCodes, keyCaps: desktopCaps,
   }),
   phonetic: freezeLayout({
     id: 'phonetic', labels: { en: 'Phonetic', ug: 'ئاھاڭداش' }, lang: 'ug-Arab',
@@ -354,6 +379,9 @@ export function createKeyboard(target, options = {}) {
   let physical = options.physical === true;
   let autoHamza = options.autoHamza === true;
   let secondary = options.secondaryKeys === true;
+  // Shift letters and Latin key caps on each key, where the layout has them.
+  let legends = options.legends !== false;
+  const pressTimers = new Map();
   let destroyed = false;
   let composing = false;
   let shifted = false;
@@ -383,7 +411,15 @@ export function createKeyboard(target, options = {}) {
     appliedDirection = nextDirection;
   }
 
-  function keyButton(text, action) {
+  function legend(className, text) {
+    const span = doc.createElement('span');
+    span.className = className;
+    span.textContent = text;
+    span.setAttribute('aria-hidden', 'true');
+    return span;
+  }
+
+  function keyButton(text, action, { shiftText, cap, code } = {}) {
     const button = doc.createElement('button');
     button.type = 'button';
     button.className = 'ug-keyboard__key';
@@ -391,6 +427,10 @@ export function createKeyboard(target, options = {}) {
     button.tabIndex = -1;
     if (action) button.dataset.action = action;
     else button.dataset.text = text;
+    if (code) button.dataset.code = code;
+    if (legends && shiftText) button.appendChild(legend('ug-keyboard__shift-legend', shiftText));
+    if (legends && cap) button.appendChild(legend('ug-keyboard__cap', cap));
+    if (action === 'shift' || action === 'backspace') button.insertBefore(legend(`ug-keyboard__icon ug-keyboard__icon--${action}`, ''), button.firstChild ?? null);
     const localized = labels[action] || labels.punctuation[text];
     button.lang = localized ? locale : layout.lang;
     button.setAttribute('aria-label', localized || text);
@@ -412,10 +452,17 @@ export function createKeyboard(target, options = {}) {
     const index = buttonRows.flat().indexOf(activeButton);
     const restoreFocus = keys.contains(focusedElement());
     keys.dir = layout.keyDirection || layout.direction;
-    const rows = (shifted ? layout.shiftedRows : layout.rows).map((row) => row.map((text) => keyButton(text)));
+    const current = shifted ? layout.shiftedRows : layout.rows;
+    const other = shifted ? layout.rows : layout.shiftedRows;
+    const rows = current.map((row, r) => row.map((text, k) => keyButton(text, undefined, {
+      // Show the Shift letter only where Shift gives a different letter (D: د and ژ).
+      shiftText: !shifted && other?.[r]?.[k] && other[r][k] !== text ? other[r][k] : undefined,
+      cap: layout.keyCaps?.[r]?.[k],
+      code: layout.keyCodes?.[r]?.[k],
+    })));
     if (secondary && layout.secondary?.length) rows.push(layout.secondary.map((text) => keyButton(text)));
-    const actions = [keyButton(labels.space, 'space'), keyButton('⌫ ' + (locale === 'ug' ? 'ئۆچۈرۈش' : 'Delete'), 'backspace')];
-    if (layout.shiftedRows) actions.unshift(keyButton('⇧', 'shift'));
+    const actions = [keyButton(labels.space, 'space'), keyButton(locale === 'ug' ? 'ئۆچۈرۈش' : 'Delete', 'backspace')];
+    if (layout.shiftedRows) actions.unshift(keyButton('', 'shift'));
     rows.push(actions);
     buttonRows = rows;
     keys.replaceChildren();
@@ -520,8 +567,40 @@ export function createKeyboard(target, options = {}) {
     setActiveButton(button);
     button.focus();
   }
+  /** The virtual key a physical key press corresponds to: by position first, then by character. */
+  function buttonFor(event) {
+    const all = buttonRows.flat();
+    if (event.code) {
+      const byCode = all.find((button) => button.dataset.code === event.code);
+      if (byCode) return byCode;
+    }
+    if (event.key === ' ') return all.find((button) => button.dataset.action === 'space');
+    if (event.key === 'Backspace') return all.find((button) => button.dataset.action === 'backspace');
+    if (event.key === 'Shift') return all.find((button) => button.dataset.action === 'shift');
+    const map = layout.physicalMap;
+    const char = map && Object.hasOwn(map, event.key) ? map[event.key] : event.key;
+    return all.find((button) => button.dataset.text === char || button.dataset.text === event.key);
+  }
+  function release(button) {
+    clearTimeout(pressTimers.get(button));
+    pressTimers.delete(button);
+    if (button.dataset) delete button.dataset.pressed;
+  }
+  function press(event) {
+    const button = buttonFor(event);
+    if (!button) return;
+    release(button);
+    button.dataset.pressed = 'true';
+    // Keyboards that never send keyup (some mobile IMEs) still clear the highlight.
+    pressTimers.set(button, setTimeout(() => release(button), 600));
+  }
+  function onKeyUp(event) {
+    const button = buttonFor(event);
+    if (button) release(button);
+  }
   function onKeyDown(event) {
     if (composing || event.isComposing || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    press(event);
     const map = layout.physicalMap;
     const mapped = physical && map && Object.hasOwn(map, event.key) ? map[event.key] : undefined;
     const text = withHamza(mapped ?? event.key);
@@ -538,6 +617,7 @@ export function createKeyboard(target, options = {}) {
   keys.addEventListener('keydown', onVirtualKeyDown);
   layoutSelect.addEventListener('change', onLayoutChange);
   target.addEventListener('keydown', onKeyDown);
+  target.addEventListener('keyup', onKeyUp);
   target.addEventListener('compositionstart', beginComposition);
   target.addEventListener('compositionend', endComposition);
 
@@ -556,6 +636,11 @@ export function createKeyboard(target, options = {}) {
       renderKeys();
     },
     setPhysicalMapping(enabled) { physical = Boolean(enabled); },
+    setLegends(enabled) {
+      if (destroyed) return;
+      legends = Boolean(enabled);
+      renderKeys();
+    },
     setVisible(visible) { root.hidden = !visible; },
     destroy() {
       if (destroyed) return;
@@ -565,6 +650,8 @@ export function createKeyboard(target, options = {}) {
       keys.removeEventListener('keydown', onVirtualKeyDown);
       layoutSelect.removeEventListener('change', onLayoutChange);
       target.removeEventListener('keydown', onKeyDown);
+      target.removeEventListener('keyup', onKeyUp);
+      for (const button of [...pressTimers.keys()]) release(button);
       target.removeEventListener('compositionstart', beginComposition);
       target.removeEventListener('compositionend', endComposition);
       root.remove();

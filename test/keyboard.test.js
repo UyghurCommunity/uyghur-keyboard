@@ -325,3 +325,49 @@ test('the default layout is the standard Uyghur computer layout, letter for lett
   assert.equal(target.value, 'سھلھم', 'physical keys type the standard letters');
   keyboard.destroy();
 });
+
+test('standard keys show their Shift letter and Latin key cap, and legends can be turned off', () => {
+  const { target } = setup('');
+  const keyboard = createKeyboard(target);
+  const all = buttons(keyboard.element);
+  const d = all.find((button) => button.dataset.code === 'KeyD');
+  assert.equal(d.dataset.text, 'د');
+  const legendText = (button, cls) => button.children.find((child) => child.className === cls)?.textContent;
+  assert.equal(legendText(d, 'ug-keyboard__shift-legend'), 'ژ');
+  assert.equal(legendText(d, 'ug-keyboard__cap'), 'D');
+  const q = all.find((button) => button.dataset.code === 'KeyQ');
+  assert.equal(legendText(q, 'ug-keyboard__shift-legend'), undefined, 'no Shift legend when Shift gives the same letter');
+  for (const child of d.children) assert.equal(child.getAttribute('aria-hidden'), 'true');
+  keyboard.setLegends(false);
+  assert.equal(buttons(keyboard.element).find((button) => button.dataset.code === 'KeyD').children.length, 0);
+  keyboard.destroy();
+});
+
+test('a real key press lights up the matching virtual key, by position or by letter', () => {
+  const { target } = setup('');
+  const keyboard = createKeyboard(target);
+  const find = (code) => buttons(keyboard.element).find((button) => button.dataset.code === code);
+  // By position: works whatever layout the operating system uses.
+  key(target, 'ق', { code: 'KeyJ' });
+  assert.equal(find('KeyJ').dataset.pressed, 'true');
+  const up = new Event('keyup'); Object.assign(up, { key: 'ق', code: 'KeyJ' }); target.dispatchEvent(up);
+  assert.equal(find('KeyJ').dataset.pressed, undefined);
+  // By letter, when the browser gives no code.
+  key(target, 'س');
+  assert.equal(find('KeyS').dataset.pressed, 'true');
+  key(target, ' ');
+  assert.equal(buttons(keyboard.element).find((button) => button.dataset.action === 'space').dataset.pressed, 'true');
+  keyboard.destroy();
+  assert.equal(find('KeyS').dataset.pressed, undefined, 'destroy clears highlights and timers');
+});
+
+test('Shift and Delete use icons, not symbol characters', () => {
+  const { target } = setup('');
+  const keyboard = createKeyboard(target);
+  const shift = buttons(keyboard.element).find((button) => button.dataset.action === 'shift');
+  const del = buttons(keyboard.element).find((button) => button.dataset.action === 'backspace');
+  assert.equal(shift.children[0].className, 'ug-keyboard__icon ug-keyboard__icon--shift');
+  assert.equal(del.children[0].className, 'ug-keyboard__icon ug-keyboard__icon--backspace');
+  assert.doesNotMatch(shift.textContent + del.textContent, /[\u2190-\u23FF]/);
+  keyboard.destroy();
+});

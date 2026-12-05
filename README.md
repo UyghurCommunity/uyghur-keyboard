@@ -114,7 +114,8 @@ Supported targets: `textarea` and text-selection-capable inputs (`text`, `search
 | `layouts` | — | Add plain data layouts to the built-ins. |
 | `physical` | `false` | Apply the active layout's physical map when it has one. |
 | `autoHamza` | `false` | Insert `ئ` before a single Arabic-script vowel typed at the beginning of a word. |
-| `secondaryKeys` | `false` | Show supplemental keys such as Arabic punctuation. |
+| `secondaryKeys` | `false` | Show supplemental keys such as Uyghur punctuation (، ؛ ؟ « »). |
+| `legends` | `true` | On the standard layout, show each key's Shift letter and Latin key cap. Pressing a real key always lights up its on-screen key. |
 | `compact` | `false` | Reduce padding and gaps while keeping 44 × 44 CSS-pixel minimum touch targets. |
 | `theme` | `light` | Choose `light` or `dark`. |
 | `locale` | `ug` | Use Uyghur or English (`en`) names for controls. |

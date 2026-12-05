@@ -5,6 +5,10 @@
 - **The standard Uyghur computer layout (`uey-desktop`) is now the default**, for `createKeyboard()` and `<uyghur-keyboard>`. It is the layout built into Windows, macOS and Linux and taught by typing trainers, so the on-screen keys match a real Uyghur keyboard. It is listed first and labelled "Standard Uyghur (UEY)".
 - To keep the previous behaviour, pass `layout: 'phonetic'` (or `layout="phonetic"` on the element).
 - Export `DEFAULT_LAYOUT`. A new test pins every letter of the standard layout, base and Shift, to its key.
+- **Key legends:** on the standard layout, each key shows its Shift letter (D: د and ژ) and its Latin key cap, like a printed Uyghur keyboard. Turn them off with `legends: false` or `setLegends(false)`.
+- **Pressed keys light up:** pressing a key on a real keyboard highlights the matching on-screen key, by key position (`KeyboardEvent.code`) whatever layout the operating system uses, so the keyboard doubles as a layout guide.
+- Shift and Delete show Uyghur UI icons instead of the ⇧ and ⌫ characters.
+- Demo page: options and notes in Uyghur, a layout guide, an install command with a copy button, and Uyghur UI icons instead of arrow characters.
 
 ## 0.2.0
 

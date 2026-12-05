@@ -116,6 +116,9 @@ export function createKeyboard(target, options = {}) {
   let physical = options.physical === true;
   let autoHamza = options.autoHamza === true;
   let secondary = options.secondaryKeys === true;
+  // Shift letters and Latin key caps on each key, where the layout has them.
+  let legends = options.legends !== false;
+  const pressTimers = new Map();
   let destroyed = false;
   let composing = false;
   let shifted = false;
@@ -145,7 +148,15 @@ export function createKeyboard(target, options = {}) {
     appliedDirection = nextDirection;
   }
 
-  function keyButton(text, action) {
+  function legend(className, text) {
+    const span = doc.createElement('span');
+    span.className = className;
+    span.textContent = text;
+    span.setAttribute('aria-hidden', 'true');
+    return span;
+  }
+
+  function keyButton(text, action, { shiftText, cap, code } = {}) {
     const button = doc.createElement('button');
     button.type = 'button';
     button.className = 'ug-keyboard__key';
@@ -153,6 +164,10 @@ export function createKeyboard(target, options = {}) {
     button.tabIndex = -1;
     if (action) button.dataset.action = action;
     else button.dataset.text = text;
+    if (code) button.dataset.code = code;
+    if (legends && shiftText) button.appendChild(legend('ug-keyboard__shift-legend', shiftText));
+    if (legends && cap) button.appendChild(legend('ug-keyboard__cap', cap));
+    if (action === 'shift' || action === 'backspace') button.insertBefore(legend(`ug-keyboard__icon ug-keyboard__icon--${action}`, ''), button.firstChild ?? null);
     const localized = labels[action] || labels.punctuation[text];
     button.lang = localized ? locale : layout.lang;
     button.setAttribute('aria-label', localized || text);
@@ -174,10 +189,17 @@ export function createKeyboard(target, options = {}) {
     const index = buttonRows.flat().indexOf(activeButton);
     const restoreFocus = keys.contains(focusedElement());
     keys.dir = layout.keyDirection || layout.direction;
-    const rows = (shifted ? layout.shiftedRows : layout.rows).map((row) => row.map((text) => keyButton(text)));
+    const current = shifted ? layout.shiftedRows : layout.rows;
+    const other = shifted ? layout.rows : layout.shiftedRows;
+    const rows = current.map((row, r) => row.map((text, k) => keyButton(text, undefined, {
+      // Show the Shift letter only where Shift gives a different letter (D: د and ژ).
+      shiftText: !shifted && other?.[r]?.[k] && other[r][k] !== text ? other[r][k] : undefined,
+      cap: layout.keyCaps?.[r]?.[k],
+      code: layout.keyCodes?.[r]?.[k],
+    })));
     if (secondary && layout.secondary?.length) rows.push(layout.secondary.map((text) => keyButton(text)));
-    const actions = [keyButton(labels.space, 'space'), keyButton('⌫ ' + (locale === 'ug' ? 'ئۆچۈرۈش' : 'Delete'), 'backspace')];
-    if (layout.shiftedRows) actions.unshift(keyButton('⇧', 'shift'));
+    const actions = [keyButton(labels.space, 'space'), keyButton(locale === 'ug' ? 'ئۆچۈرۈش' : 'Delete', 'backspace')];
+    if (layout.shiftedRows) actions.unshift(keyButton('', 'shift'));
     rows.push(actions);
     buttonRows = rows;
     keys.replaceChildren();
@@ -282,8 +304,40 @@ export function createKeyboard(target, options = {}) {
     setActiveButton(button);
     button.focus();
   }
+  /** The virtual key a physical key press corresponds to: by position first, then by character. */
+  function buttonFor(event) {
+    const all = buttonRows.flat();
+    if (event.code) {
+      const byCode = all.find((button) => button.dataset.code === event.code);
+      if (byCode) return byCode;
+    }
+    if (event.key === ' ') return all.find((button) => button.dataset.action === 'space');
+    if (event.key === 'Backspace') return all.find((button) => button.dataset.action === 'backspace');
+    if (event.key === 'Shift') return all.find((button) => button.dataset.action === 'shift');
+    const map = layout.physicalMap;
+    const char = map && Object.hasOwn(map, event.key) ? map[event.key] : event.key;
+    return all.find((button) => button.dataset.text === char || button.dataset.text === event.key);
+  }
+  function release(button) {
+    clearTimeout(pressTimers.get(button));
+    pressTimers.delete(button);
+    if (button.dataset) delete button.dataset.pressed;
+  }
+  function press(event) {
+    const button = buttonFor(event);
+    if (!button) return;
+    release(button);
+    button.dataset.pressed = 'true';
+    // Keyboards that never send keyup (some mobile IMEs) still clear the highlight.
+    pressTimers.set(button, setTimeout(() => release(button), 600));
+  }
+  function onKeyUp(event) {
+    const button = buttonFor(event);
+    if (button) release(button);
+  }
   function onKeyDown(event) {
     if (composing || event.isComposing || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    press(event);
     const map = layout.physicalMap;
     const mapped = physical && map && Object.hasOwn(map, event.key) ? map[event.key] : undefined;
     const text = withHamza(mapped ?? event.key);
@@ -300,6 +354,7 @@ export function createKeyboard(target, options = {}) {
   keys.addEventListener('keydown', onVirtualKeyDown);
   layoutSelect.addEventListener('change', onLayoutChange);
   target.addEventListener('keydown', onKeyDown);
+  target.addEventListener('keyup', onKeyUp);
   target.addEventListener('compositionstart', beginComposition);
   target.addEventListener('compositionend', endComposition);
 
@@ -318,6 +373,11 @@ export function createKeyboard(target, options = {}) {
       renderKeys();
     },
     setPhysicalMapping(enabled) { physical = Boolean(enabled); },
+    setLegends(enabled) {
+      if (destroyed) return;
+      legends = Boolean(enabled);
+      renderKeys();
+    },
     setVisible(visible) { root.hidden = !visible; },
     destroy() {
       if (destroyed) return;
@@ -327,6 +387,8 @@ export function createKeyboard(target, options = {}) {
       keys.removeEventListener('keydown', onVirtualKeyDown);
       layoutSelect.removeEventListener('change', onLayoutChange);
       target.removeEventListener('keydown', onKeyDown);
+      target.removeEventListener('keyup', onKeyUp);
+      for (const button of [...pressTimers.keys()]) release(button);
       target.removeEventListener('compositionstart', beginComposition);
       target.removeEventListener('compositionend', endComposition);
       root.remove();
