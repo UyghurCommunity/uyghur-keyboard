@@ -92,7 +92,7 @@ export const KEYBOARD_LAYOUTS = Object.freeze({
     keyCodes: desktopCodes, keyCaps: desktopCaps,
   }),
   phonetic: freezeLayout({
-    id: 'phonetic', labels: { en: 'Phonetic', ug: 'ئاھاڭداش' }, lang: 'ug-Arab',
+    id: 'phonetic', labels: { en: 'Phonetic', ug: 'تاۋۇش بويىچە' }, lang: 'ug-Arab',
     direction: 'rtl', rows: KEY_LAYOUT, physicalMap: PHONETIC_MAP, secondary: arabicExtras,
   }),
   uly: freezeLayout({
@@ -115,7 +115,7 @@ export const keyboardLabels = {
   },
   ug: {
     keyboard: 'ئۇيغۇرچە كۇنۇپكا تاختىسى', layout: 'كۇنۇپكا تاختىسىنىڭ ئورۇنلاشتۇرۇلۇشى',
-    space: 'بوشلۇق', backspace: 'ئالدىنقى ھەرپنى ئۆچۈرۈش', shift: 'چوڭ ھەرپ كۇنۇپكىسى',
-    punctuation: { '،': 'پەش', '؛': 'چېكىتلىك پەش', '؟': 'سوئال بەلگىسى', '«': 'سول تىرناق', '»': 'ئوڭ تىرناق' },
+    space: 'بوشلۇق', backspace: 'ئالدىنقى ھەرپنى ئۆچۈرۈش', shift: 'Shift كۇنۇپكىسى',
+    punctuation: { '،': 'پەش', '؛': 'چېكىتلىك پەش', '؟': 'سوئال بەلگىسى', '«': 'سول قوش تىرناق', '»': 'ئوڭ قوش تىرناق' },
   },
 };
