@@ -34,6 +34,16 @@ const desktopShiftedRows = [
 ];
 const desktopKeys = [..."`1234567890-=qwertyuiop[]\\asdfghjkl;'zxcvbnm,./"];
 const desktopShiftKeys = [...'~!@#$%^&*()_+QWERTYUIOP{}|ASDFGHJKL:"ZXCVBNM<>?'];
+// Physical key positions, row by row, as KeyboardEvent.code values, so a real key
+// press can light up the matching virtual key whatever the operating-system layout.
+const desktopCodes = [
+  ['Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
+  [...'QWERTYUIOP'].map((k) => 'Key' + k).concat(['BracketLeft', 'BracketRight', 'Backslash']),
+  [...'ASDFGHJKL'].map((k) => 'Key' + k).concat(['Semicolon', 'Quote']),
+  [...'ZXCVBNM'].map((k) => 'Key' + k).concat(['Comma', 'Period', 'Slash']),
+];
+// The Latin key cap printed on each key, as on a Uyghur keyboard sticker.
+const desktopCaps = desktopCodes.map((row) => row.map((code) => (code.startsWith('Key') ? code.slice(3) : '')));
 const desktopMap = {};
 for (const [keys, values] of [[desktopKeys, desktopRows.flat()], [desktopShiftKeys, desktopShiftedRows.flat()]]) {
   keys.forEach((key, index) => { desktopMap[key] = values[index]; });
@@ -56,7 +66,7 @@ function shiftRows(rows) {
 }
 
 function freezeLayout(layout) {
-  for (const rows of [layout.rows, layout.shiftedRows]) {
+  for (const rows of [layout.rows, layout.shiftedRows, layout.keyCodes, layout.keyCaps]) {
     if (!rows) continue;
     rows.forEach(Object.freeze);
     Object.freeze(rows);
@@ -67,15 +77,23 @@ function freezeLayout(layout) {
   return Object.freeze(layout);
 }
 
+/**
+ * The standard Uyghur computer layout is the default: the one built into Windows
+ * (KLID 00010480), Linux (XKB cn(ug)) and macOS, and taught by typing trainers
+ * such as Konupka. Its letters are checked key by key in the tests.
+ */
+export const DEFAULT_LAYOUT = 'uey-desktop';
+
 export const KEYBOARD_LAYOUTS = Object.freeze({
+  'uey-desktop': freezeLayout({
+    id: 'uey-desktop', labels: { en: 'Standard Uyghur (UEY)', ug: 'ئۆلچەملىك ئۇيغۇرچە (UEY)' }, lang: 'ug-Arab',
+    direction: 'rtl', keyDirection: 'ltr', rows: desktopRows, shiftedRows: desktopShiftedRows,
+    physicalMap: desktopMap, secondary: arabicExtras, reviewStatus: 'draft',
+    keyCodes: desktopCodes, keyCaps: desktopCaps,
+  }),
   phonetic: freezeLayout({
     id: 'phonetic', labels: { en: 'Phonetic', ug: 'ئاھاڭداش' }, lang: 'ug-Arab',
     direction: 'rtl', rows: KEY_LAYOUT, physicalMap: PHONETIC_MAP, secondary: arabicExtras,
-  }),
-  'uey-desktop': freezeLayout({
-    id: 'uey-desktop', labels: { en: 'Arabic desktop (UEY)', ug: 'ئەرەب يېزىقى (UEY)' }, lang: 'ug-Arab',
-    direction: 'rtl', keyDirection: 'ltr', rows: desktopRows, shiftedRows: desktopShiftedRows,
-    physicalMap: desktopMap, secondary: arabicExtras, reviewStatus: 'draft',
   }),
   uly: freezeLayout({
     id: 'uly', labels: { en: 'Latin (ULY)', ug: 'لاتىن يېزىقى (ULY)' }, lang: 'ug-Latn',

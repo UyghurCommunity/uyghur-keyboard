@@ -70,7 +70,18 @@ ${alkatipHelperStyles}
   outline-offset:1px;
   z-index:1;
 }
-.ug-keyboard__key[data-action] { font-size:16px; }
+.ug-keyboard__key[data-action] { font-size:16px; gap:8px; }
+.ug-keyboard__key { position:relative; }
+/* Shift letter (top) and Latin key cap (bottom), as printed on a Uyghur keyboard. */
+.ug-keyboard__shift-legend { position:absolute; top:1px; left:6px; font-size:13px; line-height:1.3; opacity:.72; pointer-events:none; }
+.ug-keyboard__cap { position:absolute; bottom:2px; right:6px; font:10px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; opacity:.45; pointer-events:none; }
+/* A real key press lights up its virtual key. */
+.ug-keyboard__key[data-pressed="true"] { background:var(--ug-focus,var(--_focus)); color:var(--ug-key,var(--_key)); border-color:var(--ug-focus,var(--_focus)); transform:translateY(1px); }
+/* Shift and Delete icons are Uyghur UI drawings (arrow-up, arrow-left), drawn as masks so they follow the text colour. */
+.ug-keyboard__icon { display:inline-block; width:18px; height:18px; flex:none; background-color:currentColor; -webkit-mask:center/contain no-repeat; mask:center/contain no-repeat; }
+.ug-keyboard__icon--shift { -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5m-6 6 6-6 6 6'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5m-6 6 6-6 6 6'/%3E%3C/svg%3E"); }
+.ug-keyboard__icon--backspace { -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5m6-6-6 6 6 6'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5m6-6-6 6 6 6'/%3E%3C/svg%3E"); }
+.ug-keyboard[data-compact="true"] .ug-keyboard__cap { display:none; }
 .ug-keyboard__key[data-action="space"] { flex-grow:4; }
 .ug-keyboard[data-compact="true"] { padding:6px; }
 .ug-keyboard[data-compact="true"] .ug-keyboard__row { gap:3px; margin-block:3px; }
@@ -79,5 +90,8 @@ ${alkatipHelperStyles}
 @media (max-width:420px) {
   .ug-keyboard { padding:6px; }
   .ug-keyboard__row { gap:4px; }
+  .ug-keyboard__cap { display:none; }
+  .ug-keyboard__shift-legend { left:3px; font-size:11px; }
+  .ug-keyboard__key[data-action="backspace"] { font-size:13px; gap:4px; }
 }
 `;

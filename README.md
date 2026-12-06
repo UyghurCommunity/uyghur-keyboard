@@ -16,7 +16,7 @@ A dependency-free virtual keyboard and Web Component for Uyghur Arabic, Latin an
 
 ## Package and source
 
-Package name **`@uyghurcommunity/keyboard`** · Version **0.2.0**. Install it from npm:
+Package name **`@uyghurcommunity/keyboard`** · Version **0.3.0**. Install it from npm:
 
 ```sh
 npm install @uyghurcommunity/keyboard
@@ -88,7 +88,7 @@ import { createKeyboard } from '@uyghurcommunity/keyboard';
 const input = document.querySelector('textarea');
 const keyboard = createKeyboard(input, {
   physical: false,
-  layout: 'phonetic',
+  layout: 'uey-desktop', // the default: the standard Uyghur computer layout
   direction: 'rtl',
   // container: document.querySelector('#keyboard'),
 });
@@ -96,7 +96,7 @@ const keyboard = createKeyboard(input, {
 keyboard.insert('سالام');
 keyboard.backspace();
 keyboard.setPhysicalMapping(true);
-keyboard.setLayout('uey-desktop');
+keyboard.setLayout('phonetic');
 keyboard.setTheme('dark');
 keyboard.setVisible(false);
 keyboard.destroy();
@@ -110,11 +110,12 @@ Supported targets: `textarea` and text-selection-capable inputs (`text`, `search
 
 | Option | Default | Behavior |
 | --- | --- | --- |
-| `layout` | `phonetic` | Choose `phonetic`, `uey-desktop`, `uly`, `usy`, or a supplied custom layout ID. |
+| `layout` | `uey-desktop` | The standard Uyghur computer layout (as on Windows, macOS and Linux). Or choose `phonetic`, `uly`, `usy`, or a supplied custom layout ID. |
 | `layouts` | — | Add plain data layouts to the built-ins. |
 | `physical` | `false` | Apply the active layout's physical map when it has one. |
 | `autoHamza` | `false` | Insert `ئ` before a single Arabic-script vowel typed at the beginning of a word. |
-| `secondaryKeys` | `false` | Show supplemental keys such as Arabic punctuation. |
+| `secondaryKeys` | `false` | Show supplemental keys such as Uyghur punctuation (، ؛ ؟ « »). |
+| `legends` | `true` | On the standard layout, show each key's Shift letter and Latin key cap. Pressing a real key always lights up its on-screen key. |
 | `compact` | `false` | Reduce padding and gaps while keeping 44 × 44 CSS-pixel minimum touch targets. |
 | `theme` | `light` | Choose `light` or `dark`. |
 | `locale` | `ug` | Use Uyghur or English (`en`) names for controls. |
@@ -143,7 +144,7 @@ Calling `defineUyghurKeyboard()` from the main module registers the component ma
 
 ## Phonetic map
 
-This optional convenience map applies to the default layout. Virtual keys provide all Uyghur letters, and uppercase physical mappings provide common additional forms.
+This optional convenience map applies to the `phonetic` layout (`layout: 'phonetic'`). The default layout, `uey-desktop`, uses the standard Uyghur computer positions instead (A ھ, S س, D د, F ا …). Virtual keys provide all Uyghur letters, and uppercase physical mappings provide common additional forms.
 
 ```text
 Lowercase:

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { nextKey } from '../src/navigation.js';
-import { createKeyboard, defineUyghurKeyboard, KEY_LAYOUT, KEYBOARD_LAYOUTS, PHONETIC_MAP, replaceSelection, deleteSelectionBackward } from '../src/index.js';
+import { createKeyboard, defineUyghurKeyboard, DEFAULT_LAYOUT, KEY_LAYOUT, KEYBOARD_LAYOUTS, PHONETIC_MAP, replaceSelection, deleteSelectionBackward } from '../src/index.js';
 
 class Element extends EventTarget {
   constructor(tag, doc) { super(); this.tagName = tag.toUpperCase(); this.ownerDocument = doc; this.attrs = new Map(); this.dataset = {}; this.children = []; this.className = ''; this.parentNode = null; this.value = ''; this.selectionStart = 0; this.selectionEnd = 0; this.listeners = new Map(); }
@@ -78,7 +78,7 @@ test('virtual keys preserve selection focus and emit composed public events', ()
   buttonEvent(keyboard.element, keys.find((button) => button.dataset.action === 'space')); assert.equal(target.value, 'a b');
 });
 test('physical mapping is opt-in and leaves shortcuts, composition and unmapped keys alone', () => {
-  const { target } = setup(''); const keyboard = createKeyboard(target); assert.equal(key(target, 'q').defaultPrevented, false); assert.equal(target.value, '');
+  const { target } = setup(''); const keyboard = createKeyboard(target, { layout: 'phonetic' }); assert.equal(key(target, 'q').defaultPrevented, false); assert.equal(target.value, '');
   keyboard.setPhysicalMapping(true); assert(key(target, 'q').defaultPrevented); assert.equal(target.value, 'ق');
   for (const options of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { isComposing: true }]) assert.equal(key(target, 'a', options).defaultPrevented, false);
   target.dispatchEvent(new Event('compositionstart')); assert.equal(key(target, 'a').defaultPrevented, false); assert.equal(keyboard.insert('ا'), false); target.dispatchEvent(new Event('compositionend'));
@@ -121,7 +121,7 @@ test('web component registers idempotently, mounts, updates physical mapping and
   const classes = new Map(); globalThis.HTMLElement = class extends Element { constructor() { super('uyghur-keyboard', doc); this.isConnected = false; } attachShadow() { this.shadowRoot = new Element('shadow-root', doc); return this.shadowRoot; } };
   globalThis.customElements = { get: (name) => classes.get(name), define: (name, value) => classes.set(name, value) };
   try {
-    const Component = defineUyghurKeyboard(); assert.equal(defineUyghurKeyboard(), Component); const element = new Component(); element.setAttribute('for', 'target'); element.isConnected = true; element.connectedCallback();
+    const Component = defineUyghurKeyboard(); assert.equal(defineUyghurKeyboard(), Component); const element = new Component(); element.setAttribute('for', 'target'); element.setAttribute('layout', 'phonetic'); element.isConnected = true; element.connectedCallback();
     assert.equal(doc.head.children.length, 1);
     assert.match(element.controller.element.children[0].textContent, /"ALKATIP Basma"/);
     assert.doesNotMatch(element.controller.element.children[0].textContent, /@font-face/);
@@ -141,7 +141,9 @@ test('built-in layouts switch by API and through the native layout selector', ()
   const { target } = setup('');
   const { element, setLayout, destroy } = createKeyboard(target, { physical: true });
   const selector = element.children.find((child) => child.tagName === 'SELECT');
-  assert.deepEqual(selector.children.map((item) => item.value), ['phonetic', 'uey-desktop', 'uly', 'usy']);
+  assert.deepEqual(selector.children.map((item) => item.value), ['uey-desktop', 'phonetic', 'uly', 'usy']);
+  assert.equal(selector.value, 'uey-desktop', 'the standard layout is the default');
+  setLayout('phonetic');
   setLayout('uey-desktop');
   assert.equal(selector.value, 'uey-desktop');
   assert.equal(key(target, 'q').defaultPrevented, true);
@@ -184,7 +186,7 @@ test('custom data layouts provide virtual keys and an optional physical map', ()
 
 test('automatic hamza is independent, opt-in and uses the word boundary before the selection', () => {
   const { target } = setup('');
-  const keyboard = createKeyboard(target, { physical: true });
+  const keyboard = createKeyboard(target, { physical: true, layout: 'phonetic' });
   const vowel = () => buttonEvent(keyboard.element, buttons(keyboard.element).find((button) => button.dataset.text === 'ا'));
   vowel();
   assert.equal(target.value, 'ا');
@@ -254,7 +256,7 @@ test('English and Uyghur expose native roles, localized names and script-aware k
 test('roving tab stop supports arrows, Home and End while activation keeps focus on the virtual key', () => {
   const { doc, target } = setup('xy');
   target.setSelectionRange(1, 1);
-  const { element } = createKeyboard(target);
+  const { element } = createKeyboard(target, { layout: 'phonetic' });
   const keys = element.children.find((item) => item.className === 'ug-keyboard__keys');
   const [first, second] = buttons(keys);
   assert.deepEqual(buttons(keys).filter((button) => button.tabIndex === 0), [first]);
@@ -303,4 +305,69 @@ test('single-file browser bundle resolves no imports and exposes the same public
   assert.doesNotMatch(bundleText, /^(?:import |export .+ from )/m);
   assert.deepEqual(Object.keys(bundle), Object.keys(source));
   assert.deepEqual(bundle.KEYBOARD_LAYOUTS, source.KEYBOARD_LAYOUTS);
+});
+
+test('the default layout is the standard Uyghur computer layout, letter for letter', () => {
+  // Same positions as Windows KLID 00010480, XKB cn(ug) and the Konupka reference sheet.
+  const base = { q: 'چ', w: 'ۋ', e: 'ې', r: 'ر', t: 'ت', y: 'ي', u: 'ۇ', i: 'ڭ', o: 'و', p: 'پ',
+    a: 'ھ', s: 'س', d: 'د', f: 'ا', g: 'ە', h: 'ى', j: 'ق', k: 'ك', l: 'ل',
+    z: 'ز', x: 'ش', c: 'غ', v: 'ۈ', b: 'ب', n: 'ن', m: 'م', '/': 'ئ', ',': '،', ';': '؛' };
+  const shifted = { D: 'ژ', F: 'ف', G: 'گ', H: 'خ', J: 'ج', K: 'ۆ', L: 'لا', '?': '؟' };
+  const map = KEYBOARD_LAYOUTS[DEFAULT_LAYOUT].physicalMap;
+  assert.equal(DEFAULT_LAYOUT, 'uey-desktop');
+  for (const [k, letter] of Object.entries({ ...base, ...shifted })) assert.equal(map[k], letter, `key ${k}`);
+  const letters = new Set(Object.values(map).join(''));
+  for (const letter of 'ئابپتجچخدرزژسشغفقكگڭلمنھەوۇۆۈۋېىي') assert(letters.has(letter), `missing ${letter}`);
+  const { target } = setup('');
+  const keyboard = createKeyboard(target, { physical: true });
+  assert.equal(keyboard.layout, 'uey-desktop');
+  for (const k of 'salam') key(target, k);
+  assert.equal(target.value, 'سھلھم', 'physical keys type the standard letters');
+  keyboard.destroy();
+});
+
+test('standard keys show their Shift letter and Latin key cap, and legends can be turned off', () => {
+  const { target } = setup('');
+  const keyboard = createKeyboard(target);
+  const all = buttons(keyboard.element);
+  const d = all.find((button) => button.dataset.code === 'KeyD');
+  assert.equal(d.dataset.text, 'د');
+  const legendText = (button, cls) => button.children.find((child) => child.className === cls)?.textContent;
+  assert.equal(legendText(d, 'ug-keyboard__shift-legend'), 'ژ');
+  assert.equal(legendText(d, 'ug-keyboard__cap'), 'D');
+  const q = all.find((button) => button.dataset.code === 'KeyQ');
+  assert.equal(legendText(q, 'ug-keyboard__shift-legend'), undefined, 'no Shift legend when Shift gives the same letter');
+  for (const child of d.children) assert.equal(child.getAttribute('aria-hidden'), 'true');
+  keyboard.setLegends(false);
+  assert.equal(buttons(keyboard.element).find((button) => button.dataset.code === 'KeyD').children.length, 0);
+  keyboard.destroy();
+});
+
+test('a real key press lights up the matching virtual key, by position or by letter', () => {
+  const { target } = setup('');
+  const keyboard = createKeyboard(target);
+  const find = (code) => buttons(keyboard.element).find((button) => button.dataset.code === code);
+  // By position: works whatever layout the operating system uses.
+  key(target, 'ق', { code: 'KeyJ' });
+  assert.equal(find('KeyJ').dataset.pressed, 'true');
+  const up = new Event('keyup'); Object.assign(up, { key: 'ق', code: 'KeyJ' }); target.dispatchEvent(up);
+  assert.equal(find('KeyJ').dataset.pressed, undefined);
+  // By letter, when the browser gives no code.
+  key(target, 'س');
+  assert.equal(find('KeyS').dataset.pressed, 'true');
+  key(target, ' ');
+  assert.equal(buttons(keyboard.element).find((button) => button.dataset.action === 'space').dataset.pressed, 'true');
+  keyboard.destroy();
+  assert.equal(find('KeyS').dataset.pressed, undefined, 'destroy clears highlights and timers');
+});
+
+test('Shift and Delete use icons, not symbol characters', () => {
+  const { target } = setup('');
+  const keyboard = createKeyboard(target);
+  const shift = buttons(keyboard.element).find((button) => button.dataset.action === 'shift');
+  const del = buttons(keyboard.element).find((button) => button.dataset.action === 'backspace');
+  assert.equal(shift.children[0].className, 'ug-keyboard__icon ug-keyboard__icon--shift');
+  assert.equal(del.children[0].className, 'ug-keyboard__icon ug-keyboard__icon--backspace');
+  assert.doesNotMatch(shift.textContent + del.textContent, /[\u2190-\u23FF]/);
+  keyboard.destroy();
 });
