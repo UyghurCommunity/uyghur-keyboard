@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+- Uyghur wording corrections from editorial review:
+  - The phonetic layout is now labelled تاۋۇش بويىچە.
+  - Screen readers hear Shift كۇنۇپكىسى for the Shift key, and سول قوش تىرناق / ئوڭ قوش تىرناق for « and ».
+- Demo page: clearer intro, key-legend guide and review note. Options renamed to كۇنۇپكا بەلگىلىرى and كۆرۈنۈش.
+
 ## 0.3.0
 
 - **The standard Uyghur computer layout (`uey-desktop`) is now the default**, for `createKeyboard()` and `<uyghur-keyboard>`. It is the layout built into Windows, macOS and Linux and taught by typing trainers, so the on-screen keys match a real Uyghur keyboard. It is listed first and labelled "Standard Uyghur (UEY)".
